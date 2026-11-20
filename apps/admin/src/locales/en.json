@@ -42,6 +42,7 @@
     "showSidebar": "Show navigation",
     "hideSidebar": "Hide navigation",
     "sidebar": "Admin navigation",
+    "openPos": "Open POS",
     "sections": {
       "overview": "Overview",
       "sales": "Sell",

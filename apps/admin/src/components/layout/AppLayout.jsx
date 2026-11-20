@@ -1,6 +1,6 @@
-import { Menu, PanelLeftClose, PanelLeftOpen, Store } from 'lucide-react';
-import { themeCssVars } from '@supershop/shared';
-import { useState } from 'react';
+import { Menu, PanelLeftClose, PanelLeftOpen, ShoppingCart, Store } from 'lucide-react';
+import { PERMISSIONS, themeCssVars } from '@supershop/shared';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet } from 'react-router';
 import { Button } from '@/components/ui/button';
@@ -11,16 +11,35 @@ import { useAccessSync } from '@/features/auth/hooks';
 import { useActiveBranch } from '@/features/branches/activeBranch';
 import { usePublicSettings } from '@/features/settings/hooks';
 import { useLayout } from '@/features/site/resource';
+import { Can } from '@/lib/permissions';
 import { SidebarNav } from './SidebarNav';
 import { UserMenu } from './UserMenu';
+
+const SIDEBAR_STORAGE_KEY = 'admin.sidebarOpen';
+
+const storedSidebarOpen = () => {
+  try {
+    return localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+};
 
 /** Signed-in shell: sidebar (desktop) / sheet (mobile), top bar, page outlet. */
 export function AppLayout() {
   const { t } = useTranslation();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [desktopOpen, setDesktopOpen] = useState(false);
+  const [desktopOpen, setDesktopOpen] = useState(storedSidebarOpen);
   const layout = useLayout();
   useAccessSync();
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SIDEBAR_STORAGE_KEY, String(desktopOpen));
+    } catch {
+      // A locked-down browser forgets the preference but the toggle still works for this visit.
+    }
+  }, [desktopOpen]);
 
   const themeVars = layout.data?.theme ? themeCssVars(layout.data.theme) : undefined;
   /**
@@ -105,6 +124,14 @@ export function AppLayout() {
           >
             {desktopOpen ? <PanelLeftClose /> : <PanelLeftOpen />}
           </Button>
+          <Can perm={PERMISSIONS.POS_SELL}>
+            <Button asChild size="sm">
+              <Link to="/pos">
+                <ShoppingCart aria-hidden="true" />
+                {t('nav.openPos')}
+              </Link>
+            </Button>
+          </Can>
           <div className="ms-auto flex items-center gap-2">
             <NotificationBell />
             <HelpDrawer />

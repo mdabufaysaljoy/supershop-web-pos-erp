@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -27,6 +27,7 @@ const signIn = (permissions, extra = {}) =>
   });
 
 beforeEach(() => {
+  localStorage.clear();
   // Layout keeps access fresh; answer with the current store value.
   mockFetch({
     'GET /api/v1/staff/me/access': () => json(200, { data: useAuthStore.getState().access }),
@@ -60,6 +61,35 @@ describe('route guards', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Hide navigation' }));
     expect(screen.queryByRole('complementary', { name: 'Admin navigation' })).toBeNull();
+  });
+
+  it('remembers whether the desktop navigation was open across reloads', async () => {
+    signIn(['order.view']);
+    renderAt('/orders');
+    await userEvent.click(screen.getByRole('button', { name: 'Show navigation' }));
+    await waitFor(() => expect(localStorage.getItem('admin.sidebarOpen')).toBe('true'));
+
+    cleanup();
+    renderAt('/orders');
+    expect(screen.getByRole('complementary', { name: 'Admin navigation' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Hide navigation' }));
+    await waitFor(() => expect(localStorage.getItem('admin.sidebarOpen')).toBe('false'));
+    cleanup();
+    renderAt('/orders');
+    expect(screen.queryByRole('complementary', { name: 'Admin navigation' })).toBeNull();
+  });
+
+  it('opens POS from the top bar only for staff allowed to sell', async () => {
+    signIn(['order.view', 'pos.sell']);
+    const router = renderAt('/orders');
+    await userEvent.click(screen.getByRole('link', { name: 'Open POS' }));
+    expect(router.state.location.pathname).toBe('/pos');
+
+    cleanup();
+    signIn(['order.view']);
+    renderAt('/orders');
+    expect(screen.queryByRole('link', { name: 'Open POS' })).toBeNull();
   });
 
   it('names the person by the role they hold, not "Administrator"', async () => {

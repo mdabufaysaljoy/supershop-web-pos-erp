@@ -17,6 +17,9 @@ const securityHeaders = [
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  experimental: {
+    agentUpgrade: 'security',
+  },
   // Workspace packages ship untranspiled ESM/JSX source.
   transpilePackages: ['@supershop/shared', '@supershop/ui'],
   images: {

@@ -7,6 +7,7 @@ export {
   createProduct,
   findProductBySlug,
   findStockableVariants,
+  getActiveVariantIdsForProducts,
   getCartVariants,
   getIndexSources,
   getProduct,

@@ -7,7 +7,7 @@ import { apiData } from '@/lib/apiClient';
  */
 const BASE = '/api/v1/pos';
 
-/** Scan or type: sellable variants, priced, with what is on this branch's shelf. */
+/** Search: one product card with all sellable variants, prices, and branch stock. */
 export const useTillSearch = (arg1, arg2) => {
   const params =
     typeof arg1 === 'object' && arg1 !== null ? arg1 : { q: arg1 ?? '', branchId: arg2 ?? '' };

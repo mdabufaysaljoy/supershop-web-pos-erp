@@ -2238,6 +2238,13 @@
     "products": {
       "title": "Catalogue"
     },
+    "variantPicker": {
+      "title": "Choose a variant",
+      "description": "Select the exact option to add for {{name}}.",
+      "count_one": "{{count}} variant available",
+      "count_other": "{{count}} variants available",
+      "select": "Add {{variant}}, SKU {{sku}}"
+    },
     "viewReceipt": "View Receipt",
     "customer": {
       "title": "Customer",

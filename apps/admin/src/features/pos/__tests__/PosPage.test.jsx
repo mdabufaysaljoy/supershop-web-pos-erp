@@ -16,14 +16,25 @@ vi.mock('@/lib/printConnector', () => ({
 /** P6.2 — the till: scan, basket, money, change, held sales. */
 const BRANCH = { id: 'b1', code: 'SHOP', name: { en: 'Shop' } };
 const SHIRT = {
-  variantId: 'v1',
   productId: 'p1',
   name: 'Oxford Shirt',
-  options: [],
-  sku: 'OX-RED',
-  price: 11_500,
   image: null,
+  variantCount: 1,
+  priceMin: 11_500,
+  priceMax: 11_500,
   onHand: 5,
+  variants: [
+    {
+      variantId: 'v1',
+      productId: 'p1',
+      name: 'Oxford Shirt',
+      options: [],
+      sku: 'OX-RED',
+      price: 11_500,
+      image: null,
+      onHand: 5,
+    },
+  ],
 };
 /** The server's pricing of one shirt, as /pos/quote answers it. */
 const quoteFor = (qty = 1, total = 11_500 * qty) => ({
@@ -112,6 +123,7 @@ const reopenTill = (m) => {
 const addShirt = async (user) => {
   await user.type(await screen.findByLabelText('Scan or search'), 'oxford');
   await user.click(await screen.findByRole('button', { name: /Oxford Shirt/ }));
+  await user.click(await screen.findByRole('button', { name: /Add OX-RED, SKU OX-RED/i }));
 };
 
 /** The money side of the screen, where only the server's own figures are shown. */
@@ -572,6 +584,58 @@ describe('printing the receipt', () => {
 });
 
 describe('catalogue and filtering', () => {
+  it('shows one product card and asks for a variant even when the search matches one SKU', async () => {
+    const user = userEvent.setup();
+    const m = setup({
+      routes: {
+        'GET /api/v1/pos/search': json(200, {
+          data: [
+            {
+              productId: 'p1',
+              name: 'Oxford Shirt',
+              image: null,
+              variantCount: 2,
+              priceMin: 11_500,
+              priceMax: 12_000,
+              onHand: 9,
+              variants: [
+                SHIRT.variants[0],
+                {
+                  variantId: 'v2',
+                  productId: 'p1',
+                  name: 'Oxford Shirt',
+                  options: [{ name: 'Color', value: 'Blue' }],
+                  sku: 'OX-BLUE',
+                  price: 12_000,
+                  image: null,
+                  onHand: 4,
+                },
+              ],
+            },
+          ],
+        }),
+      },
+    });
+
+    const field = await screen.findByLabelText('Scan or search');
+    fireEvent.change(field, { target: { value: 'OX-BLUE' } });
+    expect(await screen.findAllByRole('button', { name: /Oxford Shirt/ })).toHaveLength(1);
+    expect(screen.queryByLabelText('Quantity of Oxford Shirt')).toBeNull();
+
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(screen.queryByLabelText('Quantity of Oxford Shirt')).toBeNull();
+    await user.click(screen.getByRole('button', { name: /Oxford Shirt/ }));
+    expect(await screen.findByRole('heading', { name: 'Choose a variant' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Add OX-RED, SKU OX-RED/i })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Add Color: Blue, SKU OX-BLUE/i }));
+
+    await waitFor(() => {
+      expect(bodyOf(m, 'POST /api/v1/pos/quote').items).toEqual([
+        expect.objectContaining({ variantId: 'v2', qty: 1 }),
+      ]);
+    });
+  });
+
   it('displays products in catalogue grid and filters by brand', async () => {
     const user = userEvent.setup();
     const BRAND = { id: 'br1', name: { en: 'Nike' } };
@@ -1244,7 +1308,7 @@ describe('scanning at the counter', () => {
     vi.useRealTimers();
   });
 
-  it('adds the one thing a typed code names, without a click', async () => {
+  it('keeps a typed variant code as a product search until a variant is selected', async () => {
     const user = userEvent.setup();
     setup({
       routes: {
@@ -1254,10 +1318,13 @@ describe('scanning at the counter', () => {
       },
     });
     const field = await screen.findByLabelText('Scan or search');
-    await user.type(field, 'OX-RED');
+    fireEvent.change(field, { target: { value: 'OX-RED' } });
     await screen.findByRole('button', { name: /Oxford Shirt/ });
     fireEvent.keyDown(field, { key: 'Enter' });
 
+    expect(screen.queryByLabelText('Quantity of Oxford Shirt')).toBeNull();
+    await user.click(screen.getByRole('button', { name: /Oxford Shirt/ }));
+    await user.click(screen.getByRole('button', { name: /Add OX-RED, SKU OX-RED/i }));
     expect(await screen.findByLabelText('Quantity of Oxford Shirt')).toHaveValue('1');
   });
 

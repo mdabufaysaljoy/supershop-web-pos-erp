@@ -22,6 +22,7 @@ import { PosPaymentColumn } from '../components/PosPaymentColumn';
 import { PosProductGrid } from '../components/PosProductGrid';
 import { PosReceiptDialog } from '../components/PosReceiptDialog';
 import { PosRecentSalesModal } from '../components/PosRecentSalesModal';
+import { PosVariantDialog } from '../components/PosVariantDialog';
 import { SaleLines } from '../components/SaleLines';
 import { ShiftBar } from '../components/ShiftBar';
 import {
@@ -60,6 +61,7 @@ export function PosPage() {
   const [done, setDone] = useState(null);
   const [online, setOnline] = useState(true);
   const [heldOpen, setHeldOpen] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState(null);
 
   // Search & Filter state
   const [q, setQ] = useState('');
@@ -163,9 +165,9 @@ export function PosPage() {
       // Not a barcode — it may still name exactly one thing on the shelf.
     }
     const matches = results ?? [];
-    const exact =
-      matches.find((item) => item.sku?.toLowerCase() === trimmed.toLowerCase()) ??
-      (matches.length === 1 ? matches[0] : null);
+    const exact = matches
+      .flatMap((product) => product.variants ?? [])
+      .find((item) => item.sku?.toLowerCase() === trimmed.toLowerCase());
     if (exact) {
       sale.addItem(exact);
       clearSearch();
@@ -287,12 +289,14 @@ export function PosPage() {
       // Not a loyalty card
     }
 
-    // 2. A product code, or the one thing the typed text names.
-    await addByCode(trimmed);
+    // 2. A typed search narrows the product cards. The cashier still chooses the exact variant.
+    setQ(trimmed);
+    setScanError(null);
   };
 
-  const handleAddProduct = (item) => {
-    sale.addItem(item);
+  const handleAddVariant = (variant) => {
+    sale.addItem(variant);
+    setSelectedProduct(null);
     setQ('');
     searchInputRef.current?.focus();
   };
@@ -442,7 +446,7 @@ export function PosPage() {
                 onOpenRecentSales={() => setRecentSalesOpen(true)}
                 results={results}
                 isFetching={isFetching}
-                onAdd={handleAddProduct}
+                onSelectProduct={setSelectedProduct}
                 page={productPage}
                 onPageChange={setProductPage}
               />
@@ -506,6 +510,15 @@ export function PosPage() {
               </div>
             </aside>
           </div>
+
+          <PosVariantDialog
+            product={selectedProduct}
+            open={Boolean(selectedProduct)}
+            onOpenChange={(open) => {
+              if (!open) setSelectedProduct(null);
+            }}
+            onSelect={handleAddVariant}
+          />
         </>
       )}
 

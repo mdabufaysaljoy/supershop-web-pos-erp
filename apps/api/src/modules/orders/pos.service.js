@@ -22,7 +22,11 @@ import { getBranchSummaries } from '../branches/index.js';
 import { applyStockOperation, getOnHand, publishStockResult } from '../inventory/index.js';
 import { redeemPoints } from '../loyalty/index.js';
 import { availableMethods, resolveForCheckout } from '../paymentMethods/index.js';
-import { getCartVariants, matchVariantIds } from '../products/index.js';
+import {
+  getActiveVariantIdsForProducts,
+  getCartVariants,
+  matchVariantIds,
+} from '../products/index.js';
 import { getSetting } from '../settings/index.js';
 import { getStaffNames } from '../staff/index.js';
 import * as repo from './order.repo.js';
@@ -266,9 +270,9 @@ async function attachCustomer(customer) {
 }
 
 /**
- * Scan or type at the till: a barcode, a SKU, or part of a name → what can be rung up, priced,
- * with what is on this branch's shelf. One request, and it needs only `pos.sell` — a cashier is
- * not given the run of the catalogue to be able to sell.
+ * Type at the till: a SKU, barcode, or part of a name → one card per matching product, carrying
+ * every active variant and its branch stock for an explicit picker. One request, and it needs only
+ * `pos.sell` — a cashier is not given the run of the catalogue to be able to sell.
  */
 export async function searchForTill(
   actor,
@@ -276,29 +280,63 @@ export async function searchForTill(
   lang = SOURCE_LANGUAGE,
 ) {
   actor.assertBranch(branchId);
-  const ids = await matchVariantIds({ q, categoryId, brandId, status: 'active' }, limit);
-  if (!ids.length) return [];
+  const matchedIds = await matchVariantIds({ q, categoryId, brandId, status: 'active' }, limit);
+  if (!matchedIds.length) return [];
+
+  const matchedVariants = await getCartVariants(matchedIds.map(String), lang);
+  const productIds = [
+    ...new Set(
+      matchedIds
+        .map((id) => matchedVariants.get(String(id)))
+        .filter((variant) => variant?.sellable)
+        .map((variant) => variant.productId),
+    ),
+  ];
+  const variantIds = await getActiveVariantIdsForProducts(productIds);
   const [variants, onHand] = await Promise.all([
-    getCartVariants(ids.map(String), lang),
-    getOnHand(branchId, ids.map(String)),
+    getCartVariants(variantIds, lang),
+    getOnHand(branchId, variantIds),
   ]);
-  return ids
-    .map((id) => variants.get(String(id)))
-    .filter((v) => v?.sellable)
-    .map((v) => ({
-      variantId: v.variantId,
-      productId: v.productId,
-      name: v.name,
-      options: v.options,
-      sku: v.sku,
-      price: v.price,
-      image: v.image ? { url: v.image.thumbUrl ?? v.image.url } : null,
-      onHand: onHand.get(String(v.variantId)) ?? 0,
-      brandId: v.brandId ?? null,
-      categoryIds: v.categoryIds ?? [],
-      variantCount: v.variantCount ?? 1,
-      optionValues: v.optionValues ?? [],
-    }));
+
+  const byProduct = new Map(productIds.map((productId) => [productId, []]));
+  variantIds.forEach((id) => {
+    const variant = variants.get(String(id));
+    if (!variant?.sellable || !byProduct.has(variant.productId)) return;
+    byProduct.get(variant.productId).push({
+      variantId: variant.variantId,
+      productId: variant.productId,
+      name: variant.name,
+      options: variant.options,
+      sku: variant.sku,
+      price: variant.price,
+      image: variant.image ? { url: variant.image.thumbUrl ?? variant.image.url } : null,
+      onHand: onHand.get(String(variant.variantId)) ?? 0,
+    });
+  });
+
+  return productIds.flatMap((productId) => {
+    const productVariants = byProduct.get(productId) ?? [];
+    if (!productVariants.length) return [];
+    const first = productVariants[0];
+    const product = [...matchedVariants.values()].find(
+      (variant) => variant.productId === productId,
+    );
+    const prices = productVariants.map((variant) => variant.price);
+    return [
+      {
+        productId,
+        name: first.name,
+        image: productVariants.find((variant) => variant.image)?.image ?? null,
+        brandId: product?.brandId ?? null,
+        categoryIds: product?.categoryIds ?? [],
+        variantCount: productVariants.length,
+        priceMin: Math.min(...prices),
+        priceMax: Math.max(...prices),
+        onHand: productVariants.reduce((total, variant) => total + variant.onHand, 0),
+        variants: productVariants,
+      },
+    ];
+  });
 }
 
 /** What the sale comes to, before anyone pays — the till asks for this as the cashier scans. */

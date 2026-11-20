@@ -902,6 +902,16 @@ export async function getCartVariants(variantIds, lang) {
 /** Staff search (SKU prefix / barcode / product name) → active variant ids. */
 export const matchVariantIds = (q, limit) => repo.matchVariantIds(q, limit);
 
+/** Active variant ids for complete product-level pickers such as the POS catalogue. */
+export async function getActiveVariantIdsForProducts(productIds) {
+  if (!productIds.length) return [];
+  const variants = await repo.activeVariantsOf([...new Set(productIds.map(String))]);
+  return variants
+    .filter((variant) => variant.isActive)
+    .sort((a, b) => (a.position ?? 0) - (b.position ?? 0) || a.sku.localeCompare(b.sku))
+    .map((variant) => String(variant._id));
+}
+
 /** Variant picker for purchase orders and stock screens (cost only with product.viewCost). */
 export async function searchVariants(actor, { q, limit }) {
   const ids = await repo.matchVariantIds(q, limit);

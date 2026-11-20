@@ -50,7 +50,7 @@ export function PosProductGrid({
   // Products props
   results = [],
   isFetching = false,
-  onAdd,
+  onSelectProduct,
   page = 1,
   onPageChange,
 }) {
@@ -287,20 +287,23 @@ export function PosProductGrid({
             {paginatedItems.map((item) => {
               const brandName =
                 brandMap.get(String(item.brandId)) || item.brandName || item.brand || '';
-              const variantCount = item.variantCount ?? (item.options?.length || 1);
-              const displayOptions =
-                item.optionValues?.length > 0
-                  ? item.optionValues.slice(0, 3)
-                  : item.options?.length > 0
-                    ? item.options.map((o) => o.value || o).slice(0, 3)
-                    : [];
+              const variantCount = item.variants?.length ?? item.variantCount ?? 1;
+              const displayOptions = [
+                ...new Set(
+                  (item.variants ?? []).flatMap((variant) =>
+                    (variant.options ?? []).map((option) => option.value),
+                  ),
+                ),
+              ].slice(0, 3);
+              const priceMin = item.priceMin ?? item.variants?.[0]?.price ?? 0;
+              const priceMax = item.priceMax ?? priceMin;
 
               return (
                 <button
-                  key={item.variantId}
+                  key={item.productId}
                   type="button"
                   disabled={disabled}
-                  onClick={() => onAdd(item)}
+                  onClick={() => onSelectProduct(item)}
                   className="group flex flex-col justify-between rounded border border-border bg-background p-2.5 text-start transition-all hover:border-border hover:shadow-xs active:scale-[0.99] cursor-pointer"
                 >
                   <div>
@@ -354,7 +357,9 @@ export function PosProductGrid({
                   {/* Bottom Row: Price & Stock */}
                   <div className="mt-2 pt-1.5 flex items-center justify-between">
                     <span className="text-xs font-bold text-foreground tabular-nums">
-                      {fmt.money(item.price)}
+                      {priceMin === priceMax
+                        ? fmt.money(priceMin)
+                        : `${fmt.money(priceMin)} – ${fmt.money(priceMax)}`}
                     </span>
                     <span className="rounded bg-muted px-2.5 py-0.5 text-[11px] font-semibold text-foreground tabular-nums">
                       {item.onHand ?? 0}

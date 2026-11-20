@@ -93,12 +93,16 @@ beforeEach(async () => {
     await root.post('/api/v1/products', {
       name: 'Oxford Shirt',
       status: 'active',
-      options: [{ name: 'Color', values: [{ label: 'Red' }] }],
-      variants: [{ sku: 'OX-RED', optionValues: { color: 'red' }, price: 11_500 }],
+      options: [{ name: 'Color', values: [{ label: 'Red' }, { label: 'Blue' }] }],
+      variants: [
+        { sku: 'OX-RED', optionValues: { color: 'red' }, price: 11_500 },
+        { sku: 'OX-BLUE', optionValues: { color: 'blue' }, price: 12_000 },
+      ],
     }),
     201,
   );
   ids.red = shirt.variants[0].id;
+  ids.blue = shirt.variants[1].id;
   const rice = await ok(
     await root.post('/api/v1/products', {
       name: 'Basmati Rice',
@@ -114,6 +118,7 @@ beforeEach(async () => {
       branchId: ids.shop,
       lines: [
         { variantId: ids.red, qty: 5 },
+        { variantId: ids.blue, qty: 3 },
         { variantId: ids.rice, qty: 5 },
       ],
     }),
@@ -311,7 +316,28 @@ describe('finding something to sell', () => {
         .set('Authorization', `Bearer ${rootToken}`),
     );
     expect(found).toEqual([
-      expect.objectContaining({ variantId: ids.red, sku: 'OX-RED', price: 11_500, onHand: 5 }),
+      expect.objectContaining({
+        productId: expect.any(String),
+        name: 'Oxford Shirt',
+        variantCount: 2,
+        priceMin: 11_500,
+        priceMax: 12_000,
+        onHand: 8,
+        variants: [
+          expect.objectContaining({
+            variantId: ids.red,
+            sku: 'OX-RED',
+            price: 11_500,
+            onHand: 5,
+          }),
+          expect.objectContaining({
+            variantId: ids.blue,
+            sku: 'OX-BLUE',
+            price: 12_000,
+            onHand: 3,
+          }),
+        ],
+      }),
     ]);
   });
 

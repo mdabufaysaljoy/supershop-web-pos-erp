@@ -15,15 +15,11 @@ export const findByNumber = (orderNo) => Order.findOne({ orderNo }).lean();
 export const findByIdempotencyKey = (idempotencyKey) => Order.findOne({ idempotencyKey }).lean();
 export const findByConfirmationToken = (confirmationTokenHash) =>
   Order.findOne({ confirmationTokenHash }).lean();
-/** Public tracking is limited to storefront orders; POS receipts have their own QR route. */
-export const findForTrackingByNumber = (orderNo) =>
-  Order.findOne({ orderNo, channel: 'online' }).lean();
+/** Public tracking can find either an online order number or a POS sale number. */
+export const findForTrackingByNumber = (orderNo) => Order.findOne({ orderNo }).lean();
 
 export const listForTrackingByPhone = (phone, limit) =>
-  Order.find({ 'customer.phone': phone, channel: 'online' })
-    .sort({ placedAt: -1, _id: -1 })
-    .limit(limit)
-    .lean();
+  Order.find({ 'customer.phone': phone }).sort({ placedAt: -1, _id: -1 }).limit(limit).lean();
 
 // ------------------------------------------------------------- P3.5 order history
 

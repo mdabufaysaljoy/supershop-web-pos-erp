@@ -45,7 +45,7 @@ export const ORDER = Object.freeze({
   DELIVERY_METHODS: Object.freeze(['delivery']),
   NOTE_MAX: 500,
   MAX_LINES: 100,
-  /** `?order=…&phone=…` tracking (P3.6) — how the order number is shown. */
+  /** `?order=…&phone=…` tracking (P3.6) — online and POS number prefixes. */
   NUMBER_PREFIX: 'ORD-',
   /** Sales rung up at the counter are numbered apart, so staff can tell them at a glance (P6.1). */
   POS_NUMBER_PREFIX: 'POS-',
@@ -157,7 +157,7 @@ export function createCheckoutSchemas({ allowInternationalPhone = false } = {}) 
         attribution: attributionSchema.optional(),
       })
       .strict(),
-    /** GET /orders/track?number= OR ?phone= — either identifier can find delivery progress. */
+    /** GET /orders/track?number= OR ?phone= — either identifier finds online/POS order detail. */
     trackQuery: z
       .object({
         number: optional(trackingNumber),

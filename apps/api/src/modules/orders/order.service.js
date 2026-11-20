@@ -470,19 +470,51 @@ export async function getOrderByToken(token) {
 export const findOrderByConfirmationToken = async (token) =>
   token ? repo.findDocByConfirmationToken(sha256(token)) : null;
 
-/** Public tracking reveals delivery progress only, never basket, payment, customer or address. */
+/**
+ * Public tracking shows the immutable sale snapshot without identity or payment credentials.
+ * Product and money detail is useful to the customer; customer/address/gateway data is not safe
+ * behind a sequential order number.
+ */
 export const toTrackingDto = (o) => ({
   orderNo: o.orderNo,
+  channel: o.channel,
   status: o.status,
   placedAt: o.placedAt,
   updatedAt: o.updatedAt ?? o.placedAt,
+  deliveryMethod: o.deliveryMethod,
+  branchName: o.branchName ?? null,
+  items: (o.items ?? []).map((item) => ({
+    sku: item.sku,
+    name: item.name,
+    options: item.options ?? [],
+    image: item.imageUrl ?? null,
+    unitPrice: item.unitPrice,
+    qty: item.qty,
+    discountTotal: item.discountTotal ?? 0,
+    lineTotal: item.lineTotal,
+  })),
+  totals: {
+    itemCount: o.totals?.itemCount ?? 0,
+    subtotal: o.totals?.subtotal ?? 0,
+    discountTotal: o.totals?.discountTotal ?? 0,
+    deliveryFee: o.totals?.deliveryFee ?? 0,
+    paymentFee: o.totals?.paymentFee ?? 0,
+    vat: o.totals?.vat ?? 0,
+    total: o.totals?.total ?? 0,
+  },
+  currency: o.currency,
+  pricesIncludeVat: o.pricesIncludeVat,
+  payment: {
+    label: o.payment?.label ?? o.payment?.method ?? null,
+    status: o.payment?.status ?? null,
+  },
   /** The parcel, once there is one (P4.3): carrier and tracking, nothing internal. */
   shipment: latestShipment(o),
 });
 
 const TRACKING_PHONE_LIMIT = 25;
 
-/** Tracking (P3.6): one order by number, or recent online orders by customer phone. */
+/** Tracking (P3.6): one online/POS order by number, or recent orders by customer phone. */
 export async function trackOrder({ number, phone }) {
   if (number) {
     const order = await repo.findForTrackingByNumber(number);

@@ -525,6 +525,36 @@ describe('who the sale is for', () => {
     expect(String(stored.customer.customerId)).toBe(customer.id);
   });
 
+  it('lets a customer find a POS sale by sale number or attached phone', async () => {
+    const sale = await ok(
+      await till().sell(
+        basket({ customer: { mode: 'contact', name: 'Sara Ali', phone: '0512345678' } }),
+      ),
+      201,
+    );
+
+    const byNumber = await ok(
+      await request(app).get(`/api/v1/checkout/track?number=${sale.orderNo}`),
+    );
+    expect(byNumber).toMatchObject({
+      lookup: 'number',
+      orders: [
+        {
+          orderNo: sale.orderNo,
+          channel: 'pos',
+          status: 'completed',
+          branchName: 'Shop',
+          items: [{ name: 'Oxford Shirt', unitPrice: 11_500, qty: 1 }],
+          totals: { total: 11_500 },
+        },
+      ],
+    });
+
+    const byPhone = await ok(await request(app).get('/api/v1/checkout/track?phone=0512345678'));
+    expect(byPhone.orders.map((order) => order.orderNo)).toContain(sale.orderNo);
+    expect(byPhone.orders[0].channel).toBe('pos');
+  });
+
   it('spends the customer’s points on the sale, and takes them off the ledger with it', async () => {
     // The shop's defaults: a point is worth a riyal, and at least 10 at a time.
     const { profile: customer } = await registerCustomer({

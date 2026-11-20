@@ -26,9 +26,34 @@ const FMT = {
 };
 const ORDER = {
   orderNo: 'ORD-000007',
+  channel: 'online',
   status: 'shipped',
   placedAt: '2026-10-13T09:00:00.000Z',
   updatedAt: '2026-10-14T06:00:00.000Z',
+  items: [
+    {
+      sku: 'OX-RED',
+      name: 'Oxford Shirt',
+      options: [{ name: 'Color', value: 'Red' }],
+      image: '/uploads/oxford.webp',
+      unitPrice: 11_500,
+      qty: 2,
+      discountTotal: 1000,
+      lineTotal: 22_000,
+    },
+  ],
+  totals: {
+    itemCount: 2,
+    subtotal: 23_000,
+    discountTotal: 1000,
+    deliveryFee: 0,
+    paymentFee: 0,
+    vat: 2870,
+    total: 22_000,
+  },
+  currency: 'SAR',
+  pricesIncludeVat: true,
+  payment: { label: 'Cash on delivery', status: 'pending' },
 };
 const result = (orders = [ORDER], lookup = 'number', hasMore = false) => ({
   lookup,
@@ -58,7 +83,7 @@ function setup(track) {
   return fetchMock;
 }
 const submitNumber = async (number) => {
-  await userEvent.type(screen.getByLabelText(/^Order number/), number);
+  await userEvent.type(screen.getByLabelText(/^Order or sale number/), number);
   await userEvent.click(screen.getByRole('button', { name: 'Find orders' }));
 };
 const submitPhone = async (phone) => {
@@ -85,6 +110,14 @@ describe('tracking an order', () => {
     expect(steps.getByText('Order placed')).toBeInTheDocument();
     expect(steps.getByText('On its way')).toBeInTheDocument();
     expect(screen.getByText('Where your order is now')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Oxford Shirt' })).toHaveAttribute(
+      'src',
+      '/uploads/oxford.webp',
+    );
+    expect(screen.getByText('Oxford Shirt')).toBeInTheDocument();
+    expect(screen.getByText('Color: Red')).toBeInTheDocument();
+    expect(screen.getByText('Order summary')).toBeInTheDocument();
+    expect(screen.getByText('Online order')).toBeInTheDocument();
   });
 
   it('lists the orders for a normalized phone and opens one progress view', async () => {
@@ -104,15 +137,16 @@ describe('tracking an order', () => {
     expect(asked).toContain(`phone=${encodeURIComponent('+966512345678')}`);
     expect(asked).not.toContain('number=');
 
-    await userEvent.click(screen.getAllByRole('button', { name: 'View progress' })[0]);
+    await userEvent.click(screen.getAllByRole('button', { name: 'View order details' })[0]);
     expect(screen.getByRole('list', { name: 'Order progress' })).toBeInTheDocument();
+    expect(screen.getByText('Oxford Shirt')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Back to your orders' }));
     expect(screen.getByRole('heading', { name: 'Your orders' })).toBeInTheDocument();
   });
 
   it('keeps only the identifier the customer is currently entering', async () => {
     setup(() => json(200, { data: result() }));
-    const number = screen.getByLabelText(/^Order number/);
+    const number = screen.getByLabelText(/^Order or sale number/);
     const phone = screen.getByLabelText(/^Mobile number/);
     await userEvent.type(number, 'ORD-000007');
     await userEvent.type(phone, '0512345678');
@@ -169,10 +203,35 @@ describe('tracking an order', () => {
     );
   });
 
+  it('shows POS sale products, totals and branch details', async () => {
+    setup(() =>
+      json(200, {
+        data: result(
+          [
+            {
+              ...ORDER,
+              orderNo: 'POS-000012',
+              channel: 'pos',
+              status: 'completed',
+              branchName: 'Riyadh Store',
+              payment: { label: 'Cash', status: 'paid' },
+            },
+          ],
+          'number',
+        ),
+      }),
+    );
+    await submitNumber('POS-000012');
+    expect(await screen.findByText('POS sale')).toBeInTheDocument();
+    expect(screen.getByText('Purchased at Riyadh Store')).toBeInTheDocument();
+    expect(screen.getByText('Oxford Shirt')).toBeInTheDocument();
+    expect(screen.getByText('Payment: Cash — paid')).toBeInTheDocument();
+  });
+
   it('replaces the steps with one clear line for an order that stopped', async () => {
     setup(() => json(200, { data: result([{ ...ORDER, status: 'cancelled' }]) }));
     await submitNumber('ORD-000007');
-    expect(await screen.findByText('Cancelled')).toBeInTheDocument();
+    expect((await screen.findAllByText('Cancelled')).length).toBeGreaterThan(0);
     expect(screen.getByText(/This order was cancelled/)).toBeInTheDocument();
     expect(screen.queryByText('Where your order is now')).not.toBeInTheDocument();
   });

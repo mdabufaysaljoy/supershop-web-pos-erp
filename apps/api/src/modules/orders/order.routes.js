@@ -13,7 +13,7 @@ import * as c from './order.controller.js';
  *  GET  /fields                admin-defined checkout fields in the page language
  *  POST /                      place the cart as an order (CSRF + rate limit; `Idempotency-Key`)
  *  GET  /confirmation?token=   the order behind a confirmation link
- *  GET  /track?number=|phone=  order progress by either identifier (P3.6)
+ *  GET  /track?number=|phone=  online/POS order details by either identifier (P3.6)
  */
 export function createCheckoutRouter({ schemas = createCheckoutSchemas() } = {}) {
   const r = express.Router();

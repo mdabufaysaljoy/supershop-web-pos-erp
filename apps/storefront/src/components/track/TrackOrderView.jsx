@@ -5,6 +5,7 @@ import { FormField, PhoneInput, PlainTextInput } from '@supershop/ui';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useCart } from '@/components/cart/CartProvider';
+import { MediaImage } from '@/components/catalog/MediaImage';
 import { useLang, useT } from '@/i18n/I18nProvider';
 import { checkoutRequest, detailsToErrors } from '@/lib/checkout';
 import { fieldError } from '@/lib/fieldError';
@@ -87,7 +88,10 @@ export function TrackOrderView() {
       >
         <FormField
           label={t('track.orderNumber')}
-          description={t('track.orderNumberHint', { prefix: ORDER.NUMBER_PREFIX })}
+          description={t('track.orderNumberHint', {
+            onlinePrefix: ORDER.NUMBER_PREFIX,
+            posPrefix: ORDER.POS_NUMBER_PREFIX,
+          })}
           error={fieldError(t, errors.number)}
         >
           <PlainTextInput
@@ -169,18 +173,25 @@ function TrackedOrderList({ result, fmt, onSelect }) {
             className="flex flex-wrap items-center justify-between gap-4 rounded-xl border p-4"
           >
             <div className="grid gap-1">
-              <p className="font-mono font-semibold">{order.orderNo}</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-mono font-semibold">{order.orderNo}</p>
+                <OrderChannel channel={order.channel} />
+              </div>
               <p className="text-sm text-muted-foreground">
                 {t('track.placedOn', { date: fmt.date(order.placedAt) })}
               </p>
               <p className="text-sm font-medium">{t(`account.orders.status.${order.status}`)}</p>
+              <p className="text-sm text-muted-foreground">
+                {t('account.orders.itemCount', { count: order.totals.itemCount })} ·{' '}
+                <span className="font-medium text-foreground">{fmt.money(order.totals.total)}</span>
+              </p>
             </div>
             <button
               type="button"
               className="h-9 rounded-md border px-4 text-sm font-medium hover:bg-muted"
               onClick={() => onSelect(order)}
             >
-              {t('track.viewProgress')}
+              {t('track.viewDetails')}
             </button>
           </li>
         ))}
@@ -196,15 +207,129 @@ function TrackedOrder({ order, fmt }) {
   return (
     <section className="grid gap-6" aria-live="polite">
       <div className="grid gap-1">
-        <h2 className="text-xl font-semibold">{order.orderNo}</h2>
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="text-xl font-semibold">{order.orderNo}</h2>
+          <OrderChannel channel={order.channel} />
+          <span className="rounded-full border px-2.5 py-0.5 text-xs font-medium">
+            {t(`account.orders.status.${order.status}`)}
+          </span>
+        </div>
         <p className="text-sm text-muted-foreground">
           {t('track.placedOn', { date: fmt.date(order.placedAt) })}
         </p>
+        {order.branchName && (
+          <p className="text-sm text-muted-foreground">
+            {t('track.branch', { branch: order.branchName })}
+          </p>
+        )}
       </div>
+
+      <OrderItems items={order.items} fmt={fmt} />
+      <OrderTotals order={order} fmt={fmt} />
 
       <OrderTimeline timeline={timeline} updatedAt={order.updatedAt} fmt={fmt} />
 
       {order.shipment && <ShipmentCard shipment={order.shipment} fmt={fmt} />}
+    </section>
+  );
+}
+
+function OrderChannel({ channel }) {
+  const t = useT();
+  return (
+    <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+      {t(`track.channels.${channel}`)}
+    </span>
+  );
+}
+
+function OrderItems({ items, fmt }) {
+  const t = useT();
+  return (
+    <section className="grid gap-4 rounded-xl border bg-card p-5" aria-labelledby="track-items">
+      <h3 id="track-items" className="font-semibold">
+        {t('track.items')}
+      </h3>
+      <ul className="grid divide-y">
+        {items.map((item, index) => (
+          <li
+            key={`${item.sku}-${index}`}
+            className="grid gap-4 py-4 first:pt-0 last:pb-0 sm:grid-cols-[5rem_minmax(0,1fr)_auto] sm:items-center"
+          >
+            <MediaImage
+              image={item.image ? { url: item.image, width: 160, height: 160 } : null}
+              alt={item.name}
+              sizes="80px"
+              className="size-20 rounded-lg border object-cover"
+            />
+            <div className="grid gap-1 text-sm">
+              <p className="font-medium">{item.name}</p>
+              {item.options.length > 0 && (
+                <p className="text-muted-foreground">
+                  {item.options.map((option) => `${option.name}: ${option.value}`).join(' · ')}
+                </p>
+              )}
+              <p className="text-muted-foreground">
+                {t('track.unitPrice', { price: fmt.money(item.unitPrice) })} ·{' '}
+                {t('account.orders.quantity', { count: fmt.number(item.qty) })}
+              </p>
+              {item.discountTotal > 0 && (
+                <p className="text-muted-foreground">
+                  {t('track.itemDiscount', { discount: fmt.money(item.discountTotal) })}
+                </p>
+              )}
+            </div>
+            <p className="font-semibold tabular-nums sm:text-end">{fmt.money(item.lineTotal)}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const totalLine = (label, value, className = '') => (
+  <div className={`flex items-center justify-between gap-4 ${className}`}>
+    <dt>{label}</dt>
+    <dd className="tabular-nums">{value}</dd>
+  </div>
+);
+
+function OrderTotals({ order, fmt }) {
+  const t = useT();
+  const { totals } = order;
+  return (
+    <section className="grid gap-4 rounded-xl border bg-card p-5" aria-labelledby="track-summary">
+      <h3 id="track-summary" className="font-semibold">
+        {t('track.summary')}
+      </h3>
+      <dl className="grid gap-2 text-sm">
+        {totalLine(t('cart.subtotal'), fmt.money(totals.subtotal))}
+        {totals.discountTotal > 0 &&
+          totalLine(t('track.discount'), `−${fmt.money(totals.discountTotal)}`)}
+        {order.channel === 'online' &&
+          totalLine(
+            t('checkout.delivery'),
+            totals.deliveryFee ? fmt.money(totals.deliveryFee) : t('checkout.freeDelivery'),
+          )}
+        {totals.paymentFee > 0 && totalLine(t('track.paymentFee'), fmt.money(totals.paymentFee))}
+        {totalLine(t('checkout.confirmation.vat'), fmt.money(totals.vat))}
+        {totalLine(
+          t('cart.total'),
+          fmt.money(totals.total),
+          'border-t pt-3 text-base font-semibold',
+        )}
+      </dl>
+      <p className="text-xs text-muted-foreground">
+        {t(order.pricesIncludeVat ? 'catalog.vatIncluded' : 'catalog.vatExcluded')}
+      </p>
+      {order.payment?.label && order.payment?.status && (
+        <p className="text-sm text-muted-foreground">
+          {t('track.paymentLine', {
+            method: order.payment.label,
+            status: t(`track.paymentStatus.${order.payment.status}`),
+          })}
+        </p>
+      )}
     </section>
   );
 }

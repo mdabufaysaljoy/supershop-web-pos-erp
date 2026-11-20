@@ -381,22 +381,41 @@ describe('idempotency and reading the order back', () => {
       (await request(app).get(`${CHECKOUT}/confirmation?token=${'x'.repeat(32)}`)).status,
     ).toBe(404);
 
-    // A public order-number lookup returns progress, not basket/payment/customer details.
+    // A public order-number lookup returns the immutable product and money snapshot.
     const tracked = await ok(await request(app).get(`${CHECKOUT}/track?number=${order.orderNo}`));
     expect(tracked).toMatchObject({
       lookup: 'number',
-      orders: [{ orderNo: order.orderNo, status: 'pending' }],
+      orders: [
+        {
+          orderNo: order.orderNo,
+          channel: 'online',
+          status: 'pending',
+          items: [
+            {
+              name: 'Oxford Shirt',
+              sku: 'OX-RED',
+              qty: 1,
+              unitPrice: 11_500,
+              lineTotal: 11_500,
+            },
+          ],
+          totals: { itemCount: 1, subtotal: 11_500, total: 11_500 },
+          payment: { status: 'pending' },
+        },
+      ],
       hasMore: false,
     });
-    for (const field of ['address', 'customer', 'items', 'totals', 'payment', 'note', 'id'])
+    // Identity, delivery address, notes, internal ids and attribution remain private.
+    for (const field of ['address', 'customer', 'note', 'id', 'attribution'])
       expect(tracked.orders[0]).not.toHaveProperty(field);
 
-    // A phone lookup returns that customer's recent online orders newest first.
+    // A phone lookup returns that customer's recent orders newest first with the same detail.
     await ok(await s.add(ids.red, 1));
     const newer = await ok(await s.place(FORM), 201);
     const byPhone = await ok(await request(app).get(`${CHECKOUT}/track?phone=0512345678`));
     expect(byPhone).toMatchObject({ lookup: 'phone', hasMore: false });
     expect(byPhone.orders.map((o) => o.orderNo)).toEqual([newer.orderNo, order.orderNo]);
+    expect(byPhone.orders[0].items[0]).toMatchObject({ name: 'Oxford Shirt', unitPrice: 11_500 });
 
     // Arabic-Indic digits normalize for either lookup mode.
     const arabicDigits = order.orderNo.replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);

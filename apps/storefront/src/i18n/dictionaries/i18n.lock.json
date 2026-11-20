@@ -1314,16 +1314,16 @@
       "out": "41a172959198b417"
     },
     "track.description": {
-      "src": "d84d260e8ea2005f",
+      "src": "83d8247dc41be108",
       "status": "failed"
     },
     "track.orderNumber": {
-      "src": "9d7c486b4cc8d3a0",
-      "out": "1e9df11bf46a3504"
+      "src": "56d46e8e52cee6c6",
+      "status": "failed"
     },
     "track.orderNumberHint": {
-      "src": "40b08b6071108ece",
-      "out": "c9a7ca004abba247"
+      "src": "044ed2e50734aaa7",
+      "status": "failed"
     },
     "track.phone": {
       "src": "187e80ba4d8a22bb",
@@ -1353,12 +1353,52 @@
       "src": "c2e39c2cee78f26a",
       "status": "failed"
     },
+    "track.viewDetails": {
+      "src": "fd6e2450fe014f75",
+      "status": "failed"
+    },
     "track.backToOrders": {
       "src": "d38ed7d026c2f1b1",
       "status": "failed"
     },
     "track.moreOrders": {
       "src": "d2eb89fb19851e5a",
+      "status": "failed"
+    },
+    "track.items": {
+      "src": "7c25afd02da169cf",
+      "status": "failed"
+    },
+    "track.summary": {
+      "src": "6c200a8a390e2b61",
+      "status": "failed"
+    },
+    "track.unitPrice": {
+      "src": "b00dec60523e1e6e",
+      "status": "failed"
+    },
+    "track.itemDiscount": {
+      "src": "1c1a31546dd08ae3",
+      "status": "failed"
+    },
+    "track.discount": {
+      "src": "cb72ec985b5f3d75",
+      "status": "failed"
+    },
+    "track.paymentFee": {
+      "src": "3387f20a76e37c40",
+      "status": "failed"
+    },
+    "track.branch": {
+      "src": "28e0036f72f5b0eb",
+      "status": "failed"
+    },
+    "track.channels.online": {
+      "src": "8e1fec1ebb6c3962",
+      "status": "failed"
+    },
+    "track.channels.pos": {
+      "src": "f11c8011e20a0d3d",
       "status": "failed"
     },
     "track.currentStep": {

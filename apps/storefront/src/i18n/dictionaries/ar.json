@@ -394,8 +394,6 @@
   },
   "track": {
     "title": "تتبع أوامرك",
-    "orderNumber": "رقم النظام",
-    "orderNumberHint": "يبدأ مع {{prefix}} وهو على تأكيدك.",
     "phone": "رقم الهاتف",
     "placedOn": "وضعت على {{date}}",
     "currentStep": "حيث طلبك الآن",

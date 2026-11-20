@@ -1,4 +1,4 @@
-import { Menu, Store } from 'lucide-react';
+import { Menu, PanelLeftClose, PanelLeftOpen, Store } from 'lucide-react';
 import { themeCssVars } from '@supershop/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +18,7 @@ import { UserMenu } from './UserMenu';
 export function AppLayout() {
   const { t } = useTranslation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [desktopOpen, setDesktopOpen] = useState(false);
   const layout = useLayout();
   useAccessSync();
 
@@ -50,15 +51,21 @@ export function AppLayout() {
 
   return (
     <div className="flex min-h-svh bg-background" style={themeVars}>
-      <aside className="sticky top-0 hidden h-svh w-64 shrink-0 flex-col border-e border-slate-800/80 bg-sidebar lg:flex">
-        <div className="border-b border-slate-800/60">{brand}</div>
-        <div className="flex-1 overflow-y-auto">
-          <SidebarNav />
-        </div>
-        <div className="border-t border-slate-800/80 p-3">
-          <UserMenu variant="sidebar" />
-        </div>
-      </aside>
+      {desktopOpen && (
+        <aside
+          id="admin-sidebar"
+          aria-label={t('nav.sidebar')}
+          className="sticky top-0 hidden h-svh w-64 shrink-0 flex-col border-e border-slate-800/80 bg-sidebar lg:flex"
+        >
+          <div className="border-b border-slate-800/60">{brand}</div>
+          <div className="flex-1 overflow-y-auto">
+            <SidebarNav />
+          </div>
+          <div className="border-t border-slate-800/80 p-3">
+            <UserMenu variant="sidebar" />
+          </div>
+        </aside>
+      )}
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
@@ -87,6 +94,17 @@ export function AppLayout() {
               </div>
             </SheetContent>
           </Sheet>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="hidden lg:inline-flex"
+            aria-label={t(desktopOpen ? 'nav.hideSidebar' : 'nav.showSidebar')}
+            aria-controls="admin-sidebar"
+            aria-expanded={desktopOpen}
+            onClick={() => setDesktopOpen((open) => !open)}
+          >
+            {desktopOpen ? <PanelLeftClose /> : <PanelLeftOpen />}
+          </Button>
           <div className="ms-auto flex items-center gap-2">
             <NotificationBell />
             <HelpDrawer />

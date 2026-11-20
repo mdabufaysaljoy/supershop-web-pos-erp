@@ -39,6 +39,9 @@
   "nav": {
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
+    "showSidebar": "Show navigation",
+    "hideSidebar": "Hide navigation",
+    "sidebar": "Admin navigation",
     "sections": {
       "overview": "Overview",
       "sales": "Sell",

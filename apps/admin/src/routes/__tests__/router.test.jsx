@@ -45,11 +45,21 @@ describe('route guards', () => {
   it('menu shows only permitted sections', async () => {
     signIn(['pos.sell', 'order.view']);
     renderAt('/orders');
-    const nav = await screen.findAllByRole('navigation');
-    expect(nav[0]).toHaveTextContent('Orders');
-    expect(nav[0]).toHaveTextContent('Point of sale');
-    expect(nav[0]).not.toHaveTextContent('Settings');
-    expect(nav[0]).not.toHaveTextContent('Dashboard');
+    expect(screen.queryByRole('complementary', { name: 'Admin navigation' })).toBeNull();
+
+    const toggle = screen.getByRole('button', { name: 'Show navigation' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(toggle);
+
+    const sidebar = screen.getByRole('complementary', { name: 'Admin navigation' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(sidebar).toHaveTextContent('Orders');
+    expect(sidebar).toHaveTextContent('Point of sale');
+    expect(sidebar).not.toHaveTextContent('Settings');
+    expect(sidebar).not.toHaveTextContent('Dashboard');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Hide navigation' }));
+    expect(screen.queryByRole('complementary', { name: 'Admin navigation' })).toBeNull();
   });
 
   it('names the person by the role they hold, not "Administrator"', async () => {
@@ -59,6 +69,7 @@ describe('route guards', () => {
     });
     signIn(['pos.sell']);
     renderAt('/pos');
+    await userEvent.click(screen.getByRole('button', { name: 'Show navigation' }));
     expect(await screen.findByText('Cashier')).toBeInTheDocument();
     expect(screen.queryByText('Administrator')).toBeNull();
   });
@@ -74,6 +85,7 @@ describe('route guards', () => {
     });
     signIn(['order.view']);
     renderAt('/orders');
+    await userEvent.click(screen.getByRole('button', { name: 'Show navigation' }));
     expect(await screen.findByText('Al Noor Market')).toBeInTheDocument();
     expect(await screen.findByText('Riyadh Olaya')).toBeInTheDocument();
   });

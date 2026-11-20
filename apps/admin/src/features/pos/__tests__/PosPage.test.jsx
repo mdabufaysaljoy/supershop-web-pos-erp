@@ -123,7 +123,6 @@ const reopenTill = (m) => {
 const addShirt = async (user) => {
   await user.type(await screen.findByLabelText('Scan or search'), 'oxford');
   await user.click(await screen.findByRole('button', { name: /Oxford Shirt/ }));
-  await user.click(await screen.findByRole('button', { name: /Add OX-RED, SKU OX-RED/i }));
 };
 
 /** The money side of the screen, where only the server's own figures are shown. */
@@ -153,6 +152,7 @@ describe('the basket', () => {
     setup();
     await addShirt(user);
 
+    expect(screen.queryByRole('heading', { name: 'Choose a variant' })).not.toBeInTheDocument();
     expect(screen.getByLabelText('Quantity of Oxford Shirt')).toHaveValue('1');
     await toPay('SAR 115.00');
   });
@@ -1308,7 +1308,7 @@ describe('scanning at the counter', () => {
     vi.useRealTimers();
   });
 
-  it('keeps a typed variant code as a product search until a variant is selected', async () => {
+  it('keeps a typed code as a product search, then directly adds its only variant', async () => {
     const user = userEvent.setup();
     setup({
       routes: {
@@ -1324,7 +1324,7 @@ describe('scanning at the counter', () => {
 
     expect(screen.queryByLabelText('Quantity of Oxford Shirt')).toBeNull();
     await user.click(screen.getByRole('button', { name: /Oxford Shirt/ }));
-    await user.click(screen.getByRole('button', { name: /Add OX-RED, SKU OX-RED/i }));
+    expect(screen.queryByRole('heading', { name: 'Choose a variant' })).not.toBeInTheDocument();
     expect(await screen.findByLabelText('Quantity of Oxford Shirt')).toHaveValue('1');
   });
 

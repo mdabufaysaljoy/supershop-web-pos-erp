@@ -301,6 +301,15 @@ export function PosPage() {
     searchInputRef.current?.focus();
   };
 
+  const handleSelectProduct = (product) => {
+    const variants = product?.variants ?? [];
+    if (variants.length === 1) {
+      handleAddVariant(variants[0]);
+      return;
+    }
+    setSelectedProduct(product);
+  };
+
   const complete = async () => {
     const result = await sell
       .mutateAsync({
@@ -446,7 +455,7 @@ export function PosPage() {
                 onOpenRecentSales={() => setRecentSalesOpen(true)}
                 results={results}
                 isFetching={isFetching}
-                onSelectProduct={setSelectedProduct}
+                onSelectProduct={handleSelectProduct}
                 page={productPage}
                 onPageChange={setProductPage}
               />

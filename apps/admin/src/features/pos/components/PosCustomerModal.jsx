@@ -109,20 +109,20 @@ export function PosCustomerModal({ open, onOpenChange, customer, onCustomerChang
   return (
     <Dialog open={open} onOpenChange={onOpenChange} modal={false}>
       <DialogContent
-        className="max-w-lg p-0 overflow-hidden rounded border-slate-200 shadow-2xl bg-white"
+        className="max-w-lg p-0 overflow-hidden rounded border-border shadow-2xl bg-background"
         closeLabel={t('common.close', 'Close')}
       >
-        <div className="border-b border-slate-100 bg-slate-50/80 px-5 py-3.5">
+        <div className="border-b border-border bg-muted/50 px-5 py-3.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="flex size-8 items-center justify-center rounded bg-primary/10 text-primary">
                 <UserCheck className="size-4" />
               </div>
               <div>
-                <DialogTitle className="text-sm font-bold text-slate-900">
+                <DialogTitle className="text-sm font-bold text-foreground">
                   {t('pos.customer.title', 'Customer')}
                 </DialogTitle>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-muted-foreground">
                   {isContact && nameValue
                     ? `Attached: ${nameValue} (${phoneValue || 'No phone'})`
                     : 'Walk-in customer (counter sale)'}
@@ -133,7 +133,7 @@ export function PosCustomerModal({ open, onOpenChange, customer, onCustomerChang
               <button
                 type="button"
                 onClick={handleMakeWalkIn}
-                className="text-xs font-semibold text-slate-500 hover:text-destructive underline"
+                className="text-xs font-semibold text-muted-foreground hover:text-destructive underline"
               >
                 {t('pos.customer.makeWalkin', 'Make it a walk-in')}
               </button>
@@ -146,15 +146,15 @@ export function PosCustomerModal({ open, onOpenChange, customer, onCustomerChang
           <div className="flex flex-col gap-2">
             <label
               htmlFor="customer-search"
-              className="text-xs font-bold text-slate-700 flex items-center justify-between"
+              className="text-xs font-bold text-foreground flex items-center justify-between"
             >
               <span>Find Existing Customer</span>
-              <span className="text-[10px] font-normal text-slate-400">
+              <span className="text-[10px] font-normal text-muted-foreground">
                 Search by name or number
               </span>
             </label>
             <div className="relative">
-              <div className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3 text-slate-400">
+              <div className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3 text-muted-foreground">
                 <Search className="size-4" />
               </div>
               <input
@@ -162,14 +162,14 @@ export function PosCustomerModal({ open, onOpenChange, customer, onCustomerChang
                 type="text"
                 value={searchQuery}
                 placeholder="Search by phone number or name..."
-                className="h-9 w-full rounded border border-slate-200 bg-white ps-9 pe-8 text-xs text-slate-900 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all shadow-2xs"
+                className="h-9 w-full rounded border border-border bg-background ps-9 pe-8 text-xs text-foreground placeholder:text-muted-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all shadow-2xs"
                 onChange={(e) => handleSearchChange(e.target.value)}
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute inset-y-0 end-0 flex items-center pe-2.5 text-slate-400 hover:text-slate-600"
+                  className="absolute inset-y-0 end-0 flex items-center pe-2.5 text-muted-foreground hover:text-muted-foreground"
                 >
                   <X className="size-3.5" />
                 </button>
@@ -178,7 +178,7 @@ export function PosCustomerModal({ open, onOpenChange, customer, onCustomerChang
 
             {/* Suggestions list according to search */}
             {searchQuery && (
-              <div className="rounded border border-slate-200 bg-slate-50/70 p-2 flex flex-col gap-1.5 max-h-48 overflow-y-auto shadow-xs">
+              <div className="rounded border border-border bg-muted/50 p-2 flex flex-col gap-1.5 max-h-48 overflow-y-auto shadow-xs">
                 {activeLoyaltyMatch?.customer && (
                   <button
                     type="button"
@@ -198,18 +198,18 @@ export function PosCustomerModal({ open, onOpenChange, customer, onCustomerChang
                       </div>
                       <div className="flex flex-col min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-bold text-slate-900 truncate">
+                          <span className="text-xs font-bold text-foreground truncate">
                             {activeLoyaltyMatch.customer.name}
                           </span>
                           <span className="rounded bg-primary/20 px-1 py-0.2 text-[9px] font-mono font-bold text-primary">
                             {activeLoyaltyMatch.cardNumber}
                           </span>
                         </div>
-                        <div className="flex items-center gap-2 text-[10px] text-slate-600">
+                        <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
                           {activeLoyaltyMatch.customer.phone && (
                             <span>{activeLoyaltyMatch.customer.phone}</span>
                           )}
-                          <span className="text-amber-700 font-semibold capitalize">
+                          <span className="font-semibold capitalize text-amber-700 dark:text-amber-400">
                             ★ {activeLoyaltyMatch.tier}
                           </span>
                           <span className="font-semibold text-primary">
@@ -224,11 +224,11 @@ export function PosCustomerModal({ open, onOpenChange, customer, onCustomerChang
                   </button>
                 )}
                 {isFetching && !activeLoyaltyMatch ? (
-                  <div className="py-3 text-center text-xs text-slate-400">
+                  <div className="py-3 text-center text-xs text-muted-foreground">
                     Searching customer database...
                   </div>
                 ) : customerList.length === 0 && !activeLoyaltyMatch ? (
-                  <div className="py-3 text-center text-xs text-slate-400">
+                  <div className="py-3 text-center text-xs text-muted-foreground">
                     No existing customer found. Fill details below to add as new customer.
                   </div>
                 ) : (
@@ -237,27 +237,27 @@ export function PosCustomerModal({ open, onOpenChange, customer, onCustomerChang
                       key={c.id || c._id}
                       type="button"
                       onClick={() => handleSelectCustomer(c)}
-                      className="group flex items-center justify-between rounded border border-slate-100 bg-white p-2 text-start hover:border-primary hover:bg-primary/5 transition-all"
+                      className="group flex items-center justify-between rounded border border-border bg-background p-2 text-start hover:border-primary hover:bg-primary/5 transition-all"
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <div className="flex size-7 shrink-0 items-center justify-center rounded bg-slate-100 text-xs font-bold text-slate-700 group-hover:bg-primary group-hover:text-white transition-colors">
+                        <div className="flex size-7 shrink-0 items-center justify-center rounded bg-muted text-xs font-bold text-foreground group-hover:bg-primary group-hover:text-white transition-colors">
                           {c.name ? c.name.slice(0, 2).toUpperCase() : 'CU'}
                         </div>
                         <div className="flex flex-col min-w-0">
-                          <span className="text-xs font-bold text-slate-900 truncate">
+                          <span className="text-xs font-bold text-foreground truncate">
                             {c.name}
                           </span>
-                          <div className="flex items-center gap-2 text-[10px] text-slate-500">
+                          <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
                             {c.phone && <span>{c.phone}</span>}
                             {c.loyaltyTier && (
-                              <span className="text-amber-600 font-semibold capitalize">
+                              <span className="font-semibold capitalize text-amber-600 dark:text-amber-400">
                                 ★ {c.loyaltyTier}
                               </span>
                             )}
                           </div>
                         </div>
                       </div>
-                      <span className="rounded border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-bold text-primary group-hover:bg-primary group-hover:text-white transition-all">
+                      <span className="rounded border border-border bg-background px-2 py-0.5 text-[10px] font-bold text-primary group-hover:bg-primary group-hover:text-white transition-all">
                         Attach
                       </span>
                     </button>
@@ -267,17 +267,17 @@ export function PosCustomerModal({ open, onOpenChange, customer, onCustomerChang
             )}
           </div>
 
-          <div className="border-b border-dashed border-slate-200" />
+          <div className="border-b border-dashed border-border" />
 
           {/* Section 2: Add / Edit Customer Details */}
           <div className="flex flex-col gap-2.5">
-            <h3 className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+            <h3 className="text-xs font-bold text-foreground flex items-center gap-1.5">
               <UserPlus className="size-3.5 text-primary" />
               <span>Customer Information (New or Walk-in Contact)</span>
             </h3>
 
             <div className="grid grid-cols-2 gap-2.5">
-              <label className="grid gap-1 text-[11px] font-semibold text-slate-600">
+              <label className="grid gap-1 text-[11px] font-semibold text-muted-foreground">
                 {t('pos.customer.name', 'Name')}
                 <NameInput
                   value={nameValue}
@@ -294,7 +294,7 @@ export function PosCustomerModal({ open, onOpenChange, customer, onCustomerChang
                 />
               </label>
 
-              <label className="grid gap-1 text-[11px] font-semibold text-slate-600">
+              <label className="grid gap-1 text-[11px] font-semibold text-muted-foreground">
                 {t('pos.customer.phone', 'Phone')}
                 <PhoneInput
                   value={phoneValue}
@@ -326,13 +326,13 @@ export function PosCustomerModal({ open, onOpenChange, customer, onCustomerChang
         </div>
 
         {/* Modal Footer Controls */}
-        <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50 px-5 py-3">
+        <div className="flex items-center justify-between border-t border-border bg-muted/50 px-5 py-3">
           <Button
             type="button"
             variant="ghost"
             size="sm"
             onClick={handleMakeWalkIn}
-            className="text-xs font-semibold text-slate-500 hover:text-slate-800"
+            className="text-xs font-semibold text-muted-foreground hover:text-foreground"
           >
             {t('pos.customer.makeWalkin', 'Make it a walk-in')}
           </Button>

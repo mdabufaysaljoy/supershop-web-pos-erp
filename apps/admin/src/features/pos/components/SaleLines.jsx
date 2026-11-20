@@ -26,7 +26,7 @@ function QtyField({ value, label, onChange }) {
         type="button"
         variant="outline"
         size="icon"
-        className="size-7 rounded text-slate-600"
+        className="size-7 rounded text-muted-foreground"
         disabled={value <= 1}
         onClick={() => onChange(Math.max(1, value - 1))}
       >
@@ -47,7 +47,7 @@ function QtyField({ value, label, onChange }) {
         type="button"
         variant="outline"
         size="icon"
-        className="size-7 rounded text-slate-600"
+        className="size-7 rounded text-muted-foreground"
         onClick={() => onChange(value + 1)}
       >
         +
@@ -67,18 +67,18 @@ export function SaleLines({ sale, priced, onQty }) {
 
   if (!sale.lines.length)
     return (
-      <div className="py-20 text-center text-slate-400 text-sm font-medium">
+      <div className="py-20 text-center text-muted-foreground text-sm font-medium">
         {t('pos.lines.empty', 'Nothing in the basket yet. Scan something.')}
       </div>
     );
 
   return (
-    <ul className="divide-y divide-slate-100 px-1 py-1">
+    <ul className="divide-y divide-border px-1 py-1">
       {sale.lines.map((item) => (
         <li key={item.variantId} className="flex flex-wrap items-center justify-between gap-3 py-3">
           <div className="flex min-w-0 flex-1 flex-col">
-            <span className="text-sm font-semibold text-slate-900 truncate">{item.name}</span>
-            <span className="text-xs text-slate-500 font-normal">
+            <span className="text-sm font-semibold text-foreground truncate">{item.name}</span>
+            <span className="text-xs text-muted-foreground font-normal">
               {item.sku} · {fmt.money(item.price)}
             </span>
           </div>
@@ -92,11 +92,11 @@ export function SaleLines({ sale, priced, onQty }) {
             {/*
             {mayDiscount && (
               <label className="flex items-center gap-1.5 text-xs">
-                <span className="text-slate-500">{t('pos.lines.discount')}</span>
+                <span className="text-muted-foreground">{t('pos.lines.discount')}</span>
                 <MoneyInput
                   value={item.discount?.type === 'amount' ? item.discount.value / 100 : ''}
                   aria-label={t('pos.lines.discountFor', { name: item.name })}
-                  className="w-16 h-7 text-xs rounded-md border-slate-200"
+                  className="w-16 h-7 text-xs rounded-md border-border"
                   onChange={(e) =>
                     onDiscount(
                       item.variantId,
@@ -110,7 +110,7 @@ export function SaleLines({ sale, priced, onQty }) {
               </label>
             )} */}
 
-            <span className="w-20 text-end text-sm font-bold text-slate-900 tabular-nums">
+            <span className="w-20 text-end text-sm font-bold text-foreground tabular-nums">
               {fmt.money(line(item.variantId)?.lineTotal ?? item.price * item.qty)}
             </span>
 
@@ -118,7 +118,7 @@ export function SaleLines({ sale, priced, onQty }) {
               type="button"
               variant="ghost"
               size="icon"
-              className="size-7 text-slate-400 hover:text-destructive hover:bg-destructive/10 rounded bg-blue-700 w-full text-white"
+              className="size-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded bg-blue-700 w-full text-white"
               aria-label={t('pos.lines.remove', { name: item.name })}
               onClick={() => onQty(item.variantId, 0)}
             >

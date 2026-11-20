@@ -17,10 +17,10 @@ export function DashboardView() {
   const { t } = useTranslation();
   const name = useAuthStore((s) => s.profile?.name ?? '');
 
-  const [range, setRange] = useState('7d');
+  const [period, setPeriod] = useState({ range: '7d' });
   const [branchId, setBranchId] = useState(null);
 
-  const { data, isPending, isError, error } = useDashboardOverview({ range, branchId });
+  const { data, isPending, isError, error } = useDashboardOverview({ ...period, branchId });
 
   return (
     <div className="grid gap-6">
@@ -32,8 +32,9 @@ export function DashboardView() {
       </div>
 
       <DashboardFilters
-        range={range}
-        onRangeChange={setRange}
+        range={period.range}
+        onRangeChange={(range) => setPeriod({ range })}
+        onCustomRange={({ from, to }) => setPeriod({ range: 'custom', from, to })}
         branchId={branchId}
         onBranchChange={setBranchId}
       />

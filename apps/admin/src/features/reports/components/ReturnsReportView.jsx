@@ -10,7 +10,7 @@ import { ReturnsTable } from './ReturnsTable';
 export function ReturnsReportView() {
   const { t } = useTranslation();
   const [dimension, setDimension] = useState('all');
-  const [range, setRange] = useState('7d');
+  const [period, setPeriod] = useState({ range: '7d' });
   const [branchId, setBranchId] = useState(null);
   const [channel, setChannel] = useState('all');
   const [sortBy, setSortBy] = useState('refundAmount');
@@ -18,7 +18,7 @@ export function ReturnsReportView() {
 
   const { data, isLoading, isError, refetch } = useReturnsReport({
     dimension,
-    range,
+    ...period,
     branchId,
     channel,
     limit: 100,
@@ -87,7 +87,7 @@ export function ReturnsReportView() {
       };
     });
 
-    const filename = `returns_report_${dimension}_${range}_${new Date().toISOString().slice(0, 10)}`;
+    const filename = `returns_report_${dimension}_${period.range}_${new Date().toISOString().slice(0, 10)}`;
     downloadCsv(filename, columns, rows);
   };
 
@@ -106,8 +106,9 @@ export function ReturnsReportView() {
           setSortBy('refundAmount');
           setSortDir('desc');
         }}
-        range={range}
-        onRangeChange={setRange}
+        range={period.range}
+        onRangeChange={(range) => setPeriod({ range })}
+        onCustomRange={({ from, to }) => setPeriod({ range: 'custom', from, to })}
         branchId={branchId}
         onBranchChange={setBranchId}
         channel={channel}

@@ -1,5 +1,5 @@
 import { PERMISSIONS as P } from '@supershop/shared';
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, Navigate } from 'react-router';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { allNavItems } from '@/components/layout/navigation';
 import { RequireAuth } from '@/features/auth/components/RequireAuth';
@@ -33,7 +33,6 @@ import { ReturnsPage } from '@/features/returns/pages/ReturnsPage';
 import { SuppliersPage } from '@/features/suppliers/pages/SuppliersPage';
 import { SettingsPage } from '@/features/settings/pages/SettingsPage';
 import { ShiftsPage } from '@/features/shifts/pages/ShiftsPage';
-import { TrackingPage } from '@/features/tracking/pages/TrackingPage';
 import { RequirePermission } from '@/features/auth/components/RequirePermission';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { ComingSoonPage } from '@/pages/ComingSoonPage';
@@ -62,7 +61,6 @@ const PAGES = {
   '/media': <MediaLibraryPage />,
   '/campaigns': <CampaignsPage />,
   '/subscribers': <SubscribersPage />,
-  '/tracking': <TrackingPage />,
   '/staff': <StaffPage />,
   '/roles': <RolesPage />,
   '/settings': <SettingsPage />,
@@ -132,6 +130,14 @@ export const routes = [
                 element: <RequirePermission perm={sub.permission}>{sub.element}</RequirePermission>,
               })),
             ]),
+          {
+            path: 'tracking',
+            element: (
+              <RequirePermission perm={P.TRACKING_MANAGE}>
+                <Navigate to="/settings?tab=tracking" replace />
+              </RequirePermission>
+            ),
+          },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

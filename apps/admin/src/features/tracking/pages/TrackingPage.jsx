@@ -10,7 +10,7 @@ import { ConsentBannerCard } from '../components/ConsentBannerCard';
 import { EventLogsTab } from '../components/EventLogsTab';
 import { ProviderCard } from '../components/ProviderCard';
 
-export function TrackingPage() {
+export function TrackingPage({ embedded = false }) {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState('integrations'); // 'integrations' | 'consent' | 'logs'
 
@@ -23,13 +23,15 @@ export function TrackingPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-          <Activity className="size-6 text-primary" aria-hidden />
-          {t('tracking.title')}
-        </h1>
-        <p className="text-xs text-muted-foreground mt-1">{t('tracking.description')}</p>
-      </div>
+      {!embedded && (
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+            <Activity className="size-6 text-primary" aria-hidden />
+            {t('tracking.title')}
+          </h1>
+          <p className="text-xs text-muted-foreground mt-1">{t('tracking.description')}</p>
+        </div>
+      )}
 
       {/* Tabs */}
       <div className="flex border-b border-border text-sm font-medium">

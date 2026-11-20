@@ -31,9 +31,9 @@ export function PosBottomBar({
   const canComplete = !busy && !blocked && tender.due <= 0 && (free || payments.length > 0);
 
   return (
-    <div className="shrink-0 flex flex-col gap-2 pt-3 mt-2 border-t border-slate-100">
+    <div className="shrink-0 flex flex-col gap-2 pt-3 mt-2 border-t border-border">
       {tender.change > 0 && (
-        <div className="flex items-center justify-between rounded bg-emerald-50 px-3 py-1.5 border border-emerald-200 text-xs font-bold text-emerald-800">
+        <div className="flex items-center justify-between rounded border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
           <span>{t('pos.payment.change', 'Change')}</span>
           <span className="tabular-nums font-black text-sm">{fmt.money(tender.change)}</span>
         </div>
@@ -56,11 +56,11 @@ export function PosBottomBar({
           type="button"
           variant="outline"
           size="sm"
-          className="h-9 px-2 rounded text-xs font-semibold text-slate-700 border-slate-200 hover:bg-slate-50 hover:text-destructive hover:border-destructive/30 transition-colors"
+          className="h-9 px-2 rounded text-xs font-semibold text-foreground border-border hover:bg-muted/50 hover:text-destructive hover:border-destructive/30 transition-colors"
           disabled={!lineCount}
           onClick={onClear}
         >
-          <Trash2 className="size-3.5 me-1 text-slate-400 shrink-0" />
+          <Trash2 className="size-3.5 me-1 text-muted-foreground shrink-0" />
           <span className="truncate">{t('pos.clear', 'Clear basket')}</span>
         </Button>
 
@@ -68,11 +68,11 @@ export function PosBottomBar({
           type="button"
           variant="outline"
           size="sm"
-          className="h-9 px-2 rounded text-xs font-semibold text-slate-700 border-slate-200 hover:bg-slate-50 transition-colors"
+          className="h-9 px-2 rounded text-xs font-semibold text-foreground border-border hover:bg-muted/50 transition-colors"
           disabled={!lineCount}
           onClick={onHold}
         >
-          <Pause className="size-3.5 me-1 text-slate-500 shrink-0" />
+          <Pause className="size-3.5 me-1 text-muted-foreground shrink-0" />
           <span className="truncate">{t('pos.held.hold', 'Hold this sale')}</span>
         </Button>
       </div>

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -239,11 +239,13 @@ const MOCK_RETURNS_DATA = {
   chart: [{ name: 'RET-000101', refundAmount: 12000, returnedUnits: 4, sharePercent: 48 }],
 };
 
+let fetchMock;
+
 describe('ReportsPage Admin UI (P8.2, P8.3, P8.4)', () => {
   beforeEach(() => {
     setupAuth();
 
-    mockFetch({
+    fetchMock = mockFetch({
       'GET /api/v1/inventory/branches': json(200, { data: MOCK_BRANCHES }),
       'GET /api/v1/analytics/performance': json(200, { data: MOCK_PERFORMANCE_DATA }),
       'GET /api/v1/analytics/returns': json(200, { data: MOCK_RETURNS_DATA }),
@@ -328,6 +330,23 @@ describe('ReportsPage Admin UI (P8.2, P8.3, P8.4)', () => {
     await waitFor(() => expect(screen.getByText('Main Store')).toBeInTheDocument());
     await user.selectOptions(branchSelect, 'br-1');
     expect(branchSelect.value).toBe('br-1');
+
+    fireEvent.change(screen.getByLabelText('From date'), { target: { value: '2026-09-01' } });
+    fireEvent.change(screen.getByLabelText('To date'), { target: { value: '2026-09-30' } });
+    await user.click(screen.getByRole('button', { name: 'Apply dates' }));
+    await waitFor(() => {
+      const calls = fetchMock.calls.filter(
+        (call) => call.key === 'GET /api/v1/analytics/performance',
+      );
+      expect(
+        calls.some(
+          (call) =>
+            call.url.searchParams.get('range') === 'custom' &&
+            call.url.searchParams.get('from') === '2026-09-01' &&
+            call.url.searchParams.get('to') === '2026-09-30',
+        ),
+      ).toBe(true);
+    });
 
     // Export button
     const exportBtn = screen.getByRole('button', { name: /Export CSV/i });

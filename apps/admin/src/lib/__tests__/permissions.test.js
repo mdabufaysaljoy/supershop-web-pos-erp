@@ -38,6 +38,24 @@ describe('filterNav', () => {
     expect(items(['purchase.manage'])).toContain('/purchase-orders');
     expect(items(['purchase.view'])).toContain('/purchase-orders');
     expect(items(['product.view'])).not.toContain('/purchase-orders');
+    expect(items(['tracking.manage'])).toContain('/settings');
+  });
+
+  it('keeps catalogue and content in the requested business order', () => {
+    const section = (key) =>
+      NAV.find((entry) => entry.section === key).items.map((item) => item.path);
+    expect(section('nav.sections.catalog')).toEqual([
+      '/products',
+      '/inventory',
+      '/categories',
+      '/brands',
+      '/purchase-orders',
+      '/suppliers',
+    ]);
+    expect(section('nav.sections.content')).toEqual(['/pages', '/appearance', '/media']);
+    expect(NAV.flatMap((entry) => entry.items).some((item) => item.path === '/tracking')).toBe(
+      false,
+    );
   });
 });
 

@@ -60,7 +60,7 @@
     "returns": "Returns",
     "orders": "Sales / Orders",
     "customers": "Customers",
-    "products": "Products & stock",
+    "products": "Products",
     "inventory": "Inventory",
     "pages": "Pages",
     "campaigns": "Marketing Campaigns",
@@ -255,6 +255,14 @@
     "moveUp": "Move up",
     "remove": "Remove",
     "clear": "Clear"
+  },
+  "analytics": {
+    "dateRange": {
+      "from": "From date",
+      "to": "To date",
+      "apply": "Apply dates",
+      "invalid": "The To date must be on or after the From date."
+    }
   },
   "dashboard": {
     "title": "Dashboard",
@@ -731,7 +739,8 @@
       "loyalty": "Loyalty & Rewards",
       "payments": "Payments",
       "printing": "Printing",
-      "notifications": "Notifications"
+      "notifications": "Notifications",
+      "tracking": "Tracking"
     },
     "loyalty": {
       "title": "Loyalty & Rewards Program",

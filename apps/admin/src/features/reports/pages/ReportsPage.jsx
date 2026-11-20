@@ -21,14 +21,14 @@ export function ReportsPage() {
       : 'performance',
   );
   const [dimension, setDimension] = useState('product');
-  const [range, setRange] = useState('7d');
+  const [period, setPeriod] = useState({ range: '7d' });
   const [branchId, setBranchId] = useState(null);
   const [sortBy, setSortBy] = useState('revenue');
   const [sortDir, setSortDir] = useState('desc');
 
   const { data, isLoading, isError, refetch } = usePerformanceReport({
     dimension,
-    range,
+    ...period,
     branchId,
     sortBy,
     sortDir,
@@ -91,7 +91,7 @@ export function ReportsPage() {
       return r;
     });
 
-    const filename = `performance_${dimension}_${range}_${new Date().toISOString().slice(0, 10)}`;
+    const filename = `performance_${dimension}_${period.range}_${new Date().toISOString().slice(0, 10)}`;
     downloadCsv(filename, columns, rows);
   };
 
@@ -184,8 +184,9 @@ export function ReportsPage() {
               setSortBy('revenue');
               setSortDir('desc');
             }}
-            range={range}
-            onRangeChange={setRange}
+            range={period.range}
+            onRangeChange={(range) => setPeriod({ range })}
+            onCustomRange={({ from, to }) => setPeriod({ range: 'custom', from, to })}
             branchId={branchId}
             onBranchChange={setBranchId}
             onExportCsv={handleExportCsv}

@@ -356,7 +356,7 @@ export function PosPage() {
 
       {/* Sale Done Notification Alert */}
       {done && (
-        <Alert className="shrink-0 flex flex-wrap items-center gap-3 bg-emerald-50 border-emerald-200 text-emerald-950 py-2">
+        <Alert className="shrink-0 flex flex-wrap items-center gap-3 border-emerald-200 bg-emerald-50 py-2 text-emerald-950 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200">
           <span className="flex-1 font-medium text-xs">
             {t(doneChange > 0 ? 'pos.done' : 'pos.doneNoChange', {
               orderNo: done.orderNo,
@@ -369,7 +369,7 @@ export function PosPage() {
             variant="outline"
             size="sm"
             onClick={() => setReceiptOpen(true)}
-            className="h-7 text-xs bg-white border-emerald-300 text-emerald-900 hover:bg-emerald-100"
+            className="h-7 border-emerald-300 bg-background text-xs text-emerald-900 hover:bg-emerald-100 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/60"
           >
             {t('pos.viewReceipt', 'View Receipt')}
           </Button>
@@ -380,7 +380,7 @@ export function PosPage() {
               size="sm"
               disabled={printReceipt.isPending}
               onClick={() => printReceipt.mutate({ orderId: done.id })}
-              className="h-7 text-xs bg-white border-emerald-300 text-emerald-900 hover:bg-emerald-100"
+              className="h-7 border-emerald-300 bg-background text-xs text-emerald-900 hover:bg-emerald-100 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/60"
             >
               {t('pos.printReceipt')}
             </Button>
@@ -395,7 +395,7 @@ export function PosPage() {
       )}
 
       {!branchId ? (
-        <div className="rounded border border-dashed border-slate-300 bg-white p-12 text-center text-sm font-medium text-slate-500 flex flex-col items-center gap-4 m-auto">
+        <div className="m-auto flex flex-col items-center gap-4 rounded border border-dashed border-border bg-card p-12 text-center text-sm font-medium text-muted-foreground">
           <p>{t('pos.chooseBranchFirst')}</p>
           <Select
             id="pos-branch-select"

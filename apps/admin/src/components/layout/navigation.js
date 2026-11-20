@@ -1,6 +1,5 @@
 import { PERMISSIONS as P } from '@supershop/shared';
 import {
-  Activity,
   BarChart3,
   ClipboardList,
   Clock,
@@ -54,8 +53,8 @@ export const NAV = [
   {
     section: 'nav.sections.catalog',
     items: [
-      { path: '/suppliers', label: 'nav.suppliers', icon: Factory, permission: P.SUPPLIER_MANAGE },
       { path: '/products', label: 'nav.products', icon: Package, permission: P.PRODUCT_VIEW },
+      { path: '/inventory', label: 'nav.inventory', icon: Boxes, permission: P.INVENTORY_VIEW },
       {
         path: '/categories',
         label: 'nav.categories',
@@ -69,8 +68,7 @@ export const NAV = [
         icon: ClipboardList,
         permission: [P.PURCHASE_VIEW, P.PURCHASE_MANAGE],
       },
-      { path: '/inventory', label: 'nav.inventory', icon: Boxes, permission: P.INVENTORY_VIEW },
-      { path: '/media', label: 'nav.media', icon: Images, permission: P.MEDIA_MANAGE },
+      { path: '/suppliers', label: 'nav.suppliers', icon: Factory, permission: P.SUPPLIER_MANAGE },
     ],
   },
   {
@@ -91,7 +89,7 @@ export const NAV = [
         icon: Palette,
         permission: [P.PAGE_VIEW, P.MENU_MANAGE],
       },
-      { path: '/tracking', label: 'nav.tracking', icon: Activity, permission: P.TRACKING_MANAGE },
+      { path: '/media', label: 'nav.media', icon: Images, permission: P.MEDIA_MANAGE },
     ],
   },
   {
@@ -107,7 +105,12 @@ export const NAV = [
       { path: '/staff', label: 'nav.staff', icon: UserCog, permission: P.STAFF_VIEW },
       { path: '/branches', label: 'nav.branches', icon: Store, permission: P.BRANCH_VIEW },
       { path: '/roles', label: 'nav.roles', icon: ShieldCheck, permission: P.ROLE_MANAGE },
-      { path: '/settings', label: 'nav.settings', icon: Settings, permission: P.SETTINGS_VIEW },
+      {
+        path: '/settings',
+        label: 'nav.settings',
+        icon: Settings,
+        permission: [P.SETTINGS_VIEW, P.TRACKING_MANAGE],
+      },
       { path: '/audit', label: 'nav.audit', icon: ScrollText, permission: P.AUDIT_VIEW },
     ],
   },

@@ -102,14 +102,14 @@ export function PosPaymentColumn({
   const pointsAvailable = customer?.loyalty?.pointsBalance ?? 0;
 
   return (
-    <div className="flex flex-col h-full overflow-hidden rounded border border-slate-200/90 bg-white p-4 shadow-2xs">
+    <div className="flex flex-col h-full overflow-hidden rounded border border-border bg-card p-4 text-card-foreground shadow-2xs">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-2">
+      <div className="flex items-center justify-between border-b border-border pb-3 mb-2">
         <div className="flex items-center gap-2">
-          <div className="flex size-7 items-center justify-center rounded bg-emerald-50 text-emerald-600">
+          <div className="flex size-7 items-center justify-center rounded bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400">
             <CreditCard className="size-3.5" />
           </div>
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">
             {t('pos.payment.title', 'Payment')}
           </h2>
         </div>
@@ -118,39 +118,41 @@ export function PosPaymentColumn({
 
       <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-3 pe-1">
         {/* Total to pay Display */}
-        <div className="flex items-baseline justify-between rounded bg-slate-50 p-3 border border-slate-100">
-          <span className="text-xs font-bold text-slate-600">
+        <div className="flex items-baseline justify-between rounded bg-muted/50 p-3 border border-border">
+          <span className="text-xs font-bold text-muted-foreground">
             {t('pos.payment.total', 'To pay')}
           </span>
           <output
             aria-label={t('pos.payment.total', 'To pay')}
-            className="text-xl font-black text-slate-900 tabular-nums"
+            className="text-xl font-black text-foreground tabular-nums"
           >
             {fmt.money(total)}
           </output>
         </div>
 
         {/* Customer Attachment Section */}
-        <div className="rounded border border-slate-200 bg-slate-50/60 p-2.5 flex flex-col gap-1.5">
+        <div className="rounded border border-border bg-muted/50 p-2.5 flex flex-col gap-1.5">
           {isContact && customerName ? (
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <div className="flex size-6 shrink-0 items-center justify-center rounded bg-emerald-100 text-emerald-700">
+                <div className="flex size-6 shrink-0 items-center justify-center rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400">
                   <UserCheck className="size-3.5" />
                 </div>
                 <div className="flex flex-col min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-bold text-slate-900 truncate">
+                    <span className="text-xs font-bold text-foreground truncate">
                       {customerName}
                     </span>
                     {customer?.loyalty?.pointsBalance !== undefined && (
-                      <span className="inline-flex items-center rounded px-1 text-[9px] font-bold bg-amber-100 text-amber-800">
+                      <span className="inline-flex items-center rounded bg-amber-100 px-1 text-[9px] font-bold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
                         {customer.loyalty.pointsBalance} pts
                       </span>
                     )}
                   </div>
                   {customerPhone && (
-                    <span className="text-[10px] text-slate-500 font-mono">{customerPhone}</span>
+                    <span className="text-[10px] text-muted-foreground font-mono">
+                      {customerPhone}
+                    </span>
                   )}
                 </div>
               </div>
@@ -162,11 +164,11 @@ export function PosPaymentColumn({
                 >
                   Change
                 </button>
-                <span className="text-slate-300">·</span>
+                <span className="text-muted-foreground/50">·</span>
                 <button
                   type="button"
                   onClick={() => onCustomerChange({ mode: 'walkin' })}
-                  className="text-[11px] text-slate-400 hover:text-destructive underline"
+                  className="text-[11px] text-muted-foreground hover:text-destructive underline"
                 >
                   Walk-in
                 </button>
@@ -174,8 +176,8 @@ export function PosPaymentColumn({
             </div>
           ) : (
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
-                <User className="size-3.5 text-slate-400" />
+              <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                <User className="size-3.5 text-muted-foreground" />
                 Walk-in customer
               </span>
               <Button
@@ -197,12 +199,12 @@ export function PosPaymentColumn({
           customer the shop knows, because points belong to somebody.
         */}
         {isContact && pointsAvailable > 0 && (
-          <div className="rounded border border-amber-200 bg-amber-50/60 p-2.5 flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1.5 rounded border border-amber-200 bg-amber-50/60 p-2.5 dark:border-amber-900/60 dark:bg-amber-950/30">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold text-amber-900">
+              <span className="text-[11px] font-semibold text-amber-900 dark:text-amber-300">
                 {t('pos.loyalty.redeemTitle', 'Spend points')}
               </span>
-              <span className="text-[10px] font-medium text-amber-700">
+              <span className="text-[10px] font-medium text-amber-700 dark:text-amber-400">
                 {t('pos.loyalty.available', { count: pointsAvailable })}
               </span>
             </div>
@@ -229,14 +231,14 @@ export function PosPaymentColumn({
               {redeemPoints > 0 && (
                 <button
                   type="button"
-                  className="text-[11px] text-amber-700 underline"
+                  className="text-[11px] text-amber-700 underline dark:text-amber-400"
                   onClick={() => onRedeemPoints?.(0)}
                 >
                   {t('common.clear', 'Clear')}
                 </button>
               )}
               {redemption?.value > 0 && (
-                <span className="ms-auto text-xs font-bold tabular-nums text-amber-900">
+                <span className="ms-auto text-xs font-bold tabular-nums text-amber-900 dark:text-amber-300">
                   −{fmt.money(redemption.value)}
                 </span>
               )}
@@ -246,29 +248,29 @@ export function PosPaymentColumn({
 
         {/* Tendered Payments List */}
         {payments.length > 0 && (
-          <ul className="rounded border border-slate-100 bg-slate-50/80 p-2 divide-y divide-slate-100 flex flex-col gap-1">
+          <ul className="flex flex-col gap-1 divide-y divide-border rounded border border-border bg-muted/50 p-2">
             {payments.map((payment, index) => (
               <li
                 key={`${payment.method}-${index}`}
                 className="flex items-center justify-between text-xs py-1"
               >
                 <div className="flex flex-col min-w-0">
-                  <span className="font-medium text-slate-700 capitalize text-[11px]">
+                  <span className="font-medium text-foreground capitalize text-[11px]">
                     {methods.find((m) => m.key === payment.method)?.label ?? payment.method}
                   </span>
                   {payment.reference && (
-                    <span className="text-[10px] text-slate-500 font-mono truncate">
+                    <span className="text-[10px] text-muted-foreground font-mono truncate">
                       Ref: {payment.reference}
                     </span>
                   )}
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
-                  <span className="font-bold tabular-nums text-slate-900 text-xs">
+                  <span className="font-bold tabular-nums text-foreground text-xs">
                     {fmt.money(payment.amount)}
                   </span>
                   <button
                     type="button"
-                    className="text-slate-400 hover:text-destructive"
+                    className="text-muted-foreground hover:text-destructive"
                     onClick={() => onChange(payments.filter((_, i) => i !== index))}
                   >
                     <Trash2 className="size-3" />
@@ -309,7 +311,7 @@ export function PosPaymentColumn({
             aria-label={t('pos.payment.amount')}
             placeholder="0.00"
             disabled={!canTender}
-            className="h-8 rounded border border-slate-200 focus:border-primary text-end text-xs font-semibold px-2"
+            className="h-8 rounded border border-border focus:border-primary text-end text-xs font-semibold px-2"
             // The box offers the balance: typing replaces it, as every till does.
             onFocus={(e) => e.target.select()}
             onChange={(e) => setAmount(e.target.value)}
@@ -334,10 +336,12 @@ export function PosPaymentColumn({
         </div>
 
         {!takesChange && chosen && tender.due > 0 && (
-          <p className="text-[10px] text-slate-500">{t('pos.payment.exactOnly')}</p>
+          <p className="text-[10px] text-muted-foreground">{t('pos.payment.exactOnly')}</p>
         )}
 
-        {settled && <p className="text-[10px] text-slate-500">{t('pos.payment.extraHint')}</p>}
+        {settled && (
+          <p className="text-[10px] text-muted-foreground">{t('pos.payment.extraHint')}</p>
+        )}
 
         {changeUncovered && (
           <p className="text-[10px] font-medium text-destructive">
@@ -350,7 +354,7 @@ export function PosPaymentColumn({
           type="text"
           value={reference}
           placeholder={t('pos.payment.referencePlaceholder', 'Trx ID / Mobile ref (optional)')}
-          className="h-7 w-full rounded border border-slate-200 bg-slate-50/50 px-2.5 text-[11px] text-slate-800 placeholder:text-slate-400 outline-none focus:border-primary focus:bg-white font-mono"
+          className="h-7 w-full rounded border border-border bg-muted/50 px-2.5 text-[11px] text-foreground placeholder:text-muted-foreground outline-none focus:border-primary focus:bg-background font-mono"
           onChange={(e) => setReference(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
@@ -376,7 +380,7 @@ export function PosPaymentColumn({
         {/* Settle what is still due with one method — the usual way to split a sale. */}
         {methods.length > 0 && (
           <div className="flex flex-wrap items-center gap-1 text-[11px]">
-            <span className="text-slate-400 font-medium text-[10px] me-0.5">
+            <span className="text-muted-foreground font-medium text-[10px] me-0.5">
               {t('pos.payment.quick')}
             </span>
             {methods.map((m) => (
@@ -390,9 +394,9 @@ export function PosPaymentColumn({
                     : t('pos.payment.settleWith', { method: m.label })
                 }
                 onClick={() => addWithMethod(m.key)}
-                className="flex items-center gap-0.5 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-700 transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex items-center gap-0.5 rounded border border-border bg-background px-1.5 py-0.5 text-[10px] font-medium text-foreground transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-40"
               >
-                <Plus className="size-2 text-slate-400" />
+                <Plus className="size-2 text-muted-foreground" />
                 <span>{m.label}</span>
               </button>
             ))}
@@ -401,25 +405,35 @@ export function PosPaymentColumn({
       </div>
 
       {/* Tender Balance Indicators (Paid / Due / Change) */}
-      <dl className="shrink-0 grid gap-1 text-xs pt-2.5 border-t border-slate-100 mt-2">
-        <div className="flex justify-between text-slate-500 text-[11px]">
+      <dl className="shrink-0 grid gap-1 text-xs pt-2.5 border-t border-border mt-2">
+        <div className="flex justify-between text-muted-foreground text-[11px]">
           <dt>{t('pos.payment.paid', 'Paid')}</dt>
           <dd
             aria-label={t('pos.payment.paid', 'Paid')}
-            className="tabular-nums font-medium text-slate-700"
+            className="tabular-nums font-medium text-foreground"
           >
             {fmt.money(tender.paid)}
           </dd>
         </div>
         <div className="flex justify-between font-bold text-xs">
-          <dt className={tender.due > 0 ? 'text-amber-700' : 'text-emerald-700'}>
+          <dt
+            className={
+              tender.due > 0
+                ? 'text-amber-700 dark:text-amber-400'
+                : 'text-emerald-700 dark:text-emerald-400'
+            }
+          >
             {tender.due > 0 ? t('pos.payment.due', 'Due') : t('pos.payment.change', 'Change')}
           </dt>
           <dd
             aria-label={
               tender.due > 0 ? t('pos.payment.due', 'Due') : t('pos.payment.change', 'Change')
             }
-            className={`tabular-nums ${tender.due > 0 ? 'text-amber-700' : 'text-emerald-700'}`}
+            className={`tabular-nums ${
+              tender.due > 0
+                ? 'text-amber-700 dark:text-amber-400'
+                : 'text-emerald-700 dark:text-emerald-400'
+            }`}
           >
             {fmt.money(tender.due > 0 ? tender.due : tender.change)}
           </dd>

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -245,6 +245,22 @@ describe('DashboardView Admin UI (P8.1)', () => {
     await waitFor(() => {
       const calls = m.calls.filter((c) => c.key === 'GET /api/v1/analytics/dashboard');
       expect(calls.some((c) => c.url.searchParams.get('branchId') === 'br-1')).toBe(true);
+    });
+
+    fireEvent.change(screen.getByLabelText('From date'), { target: { value: '2026-10-01' } });
+    fireEvent.change(screen.getByLabelText('To date'), { target: { value: '2026-10-15' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Apply dates' }));
+
+    await waitFor(() => {
+      const calls = m.calls.filter((c) => c.key === 'GET /api/v1/analytics/dashboard');
+      expect(
+        calls.some(
+          (c) =>
+            c.url.searchParams.get('range') === 'custom' &&
+            c.url.searchParams.get('from') === '2026-10-01' &&
+            c.url.searchParams.get('to') === '2026-10-15',
+        ),
+      ).toBe(true);
     });
   });
 });

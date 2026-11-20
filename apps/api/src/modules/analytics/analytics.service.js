@@ -97,8 +97,11 @@ function fillTimeSeriesBuckets(rows, { start, end, groupBy }) {
   return filled;
 }
 
-export async function getDashboardOverview(actor, { range = '7d', branchId = null, now } = {}) {
-  const period = resolveAnalyticsPeriod({ range, now });
+export async function getDashboardOverview(
+  actor,
+  { range = '7d', from, to, branchId = null, now } = {},
+) {
+  const period = resolveAnalyticsPeriod({ range, from, to, now });
   const { start, end, previousStart, previousEnd, groupBy } = period;
 
   const branchFilter = actor.branchFilter('branchId', branchId ?? null);
@@ -297,6 +300,8 @@ export async function getReturnsReport(
   {
     dimension = 'all',
     range = '7d',
+    from,
+    to,
     branchId = null,
     channel = 'all',
     limit = 50,
@@ -314,7 +319,7 @@ export async function getReturnsReport(
     effectiveBranchId = actor.branchIds?.[0] ?? null;
   }
 
-  const period = resolveAnalyticsPeriod({ range, now });
+  const period = resolveAnalyticsPeriod({ range, from, to, now });
   const { start, end } = period;
 
   const stats = await getReturnsReportStats({
@@ -388,6 +393,8 @@ export async function getPerformanceReport(
   {
     dimension = 'product',
     range = '7d',
+    from,
+    to,
     branchId = null,
     limit = 50,
     sortBy = 'revenue',
@@ -404,7 +411,7 @@ export async function getPerformanceReport(
     effectiveBranchId = actor.branchIds?.[0] ?? null;
   }
 
-  const period = resolveAnalyticsPeriod({ range, now });
+  const period = resolveAnalyticsPeriod({ range, from, to, now });
   const { start, end } = period;
 
   const includeCost = actor.can(PERMISSIONS.PRODUCT_VIEW_COST);

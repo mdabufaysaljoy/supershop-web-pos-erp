@@ -48,18 +48,18 @@ export function PosCartColumn({ sale, subtotal, onOrderDiscount, children }) {
   const lineCount = sale?.lines?.length ?? 0;
 
   return (
-    <div className="flex flex-col h-full overflow-hidden rounded border border-slate-200/90 bg-white p-4 shadow-2xs">
+    <div className="flex flex-col h-full overflow-hidden rounded border border-border bg-card p-4 text-card-foreground shadow-2xs">
       {/* Header */}
-      <div className="flex shrink-0 items-center justify-between border-b border-slate-100 pb-3 mb-2">
+      <div className="flex shrink-0 items-center justify-between border-b border-border pb-3 mb-2">
         <div className="flex items-center gap-2">
-          <div className="flex size-7 items-center justify-center rounded bg-blue-50 text-primary">
+          <div className="flex size-7 items-center justify-center rounded bg-primary/10 text-primary">
             <ShoppingCart className="size-3.5" />
           </div>
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">
             {t('pos.cart.title', 'Cart')}
           </h2>
         </div>
-        <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">
+        <span className="rounded bg-muted px-2 py-0.5 text-[11px] font-bold text-muted-foreground">
           {lineCount} line{lineCount !== 1 ? 's' : ''}
         </span>
       </div>
@@ -68,14 +68,14 @@ export function PosCartColumn({ sale, subtotal, onOrderDiscount, children }) {
       <div className="flex-1 min-h-0 overflow-y-auto">{children}</div>
 
       {/* Cart Financial Breakdown (Subtotal & Whole Basket Discount) */}
-      <div className="shrink-0 border-t border-slate-100 pt-3 mt-2 flex flex-col gap-2">
-        <div className="flex items-center justify-between text-xs text-slate-600">
+      <div className="shrink-0 border-t border-border pt-3 mt-2 flex flex-col gap-2">
+        <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span>{t('pos.cart.subtotal', 'Subtotal (incl. VAT)')}</span>
-          <span className="font-bold text-slate-800 tabular-nums">{fmt.money(subtotal)}</span>
+          <span className="font-bold text-foreground tabular-nums">{fmt.money(subtotal)}</span>
         </div>
 
         {mayDiscount && (
-          <div className="flex items-center justify-between text-xs text-slate-600">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>{t('pos.lines.discount', 'Discount')}</span>
             <div className="flex items-center gap-1.5">
               <select
@@ -87,7 +87,7 @@ export function PosCartColumn({ sale, subtotal, onOrderDiscount, children }) {
                   // The figure on screen means something different now, so it does not carry over.
                   if (sale?.orderDiscount) onOrderDiscount(null);
                 }}
-                className="h-7 rounded border border-slate-200 bg-white px-1.5 text-[11px] font-medium text-slate-700 outline-none"
+                className="h-7 rounded border border-border bg-background px-1.5 text-[11px] font-medium text-foreground outline-none"
               >
                 <option value="amount">{t('pos.lines.discountAmount', 'Amount')}</option>
                 <option value="percent">{t('pos.lines.discountPercent', 'Percent')}</option>
@@ -105,7 +105,7 @@ export function PosCartColumn({ sale, subtotal, onOrderDiscount, children }) {
         )}
 
         {mayDiscount && atLimit && maxBps < 10_000 && (
-          <p className="text-[10px] text-amber-700">
+          <p className="text-[10px] text-amber-700 dark:text-amber-400">
             {t('pos.lines.discountCapped', { percent: maxBps / 100 })}
           </p>
         )}

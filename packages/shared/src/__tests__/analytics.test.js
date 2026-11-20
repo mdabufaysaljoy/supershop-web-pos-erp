@@ -8,7 +8,7 @@ import {
 
 describe('Analytics Shared Contracts (P8.1)', () => {
   it('exports valid range and dimension constants', () => {
-    expect(ANALYTICS.RANGES).toEqual(['today', '7d', '30d', '90d', 'year']);
+    expect(ANALYTICS.RANGES).toEqual(['today', '7d', '30d', '90d', 'year', 'custom']);
     expect(ANALYTICS.DIMENSIONS).toEqual([
       'staff',
       'product',
@@ -75,6 +75,28 @@ describe('Analytics Shared Contracts (P8.1)', () => {
     // year
     const pYear = resolveAnalyticsPeriod({ range: 'year', now: fixedNow });
     expect(pYear.groupBy).toBe('month');
+
+    const custom = resolveAnalyticsPeriod({
+      range: 'custom',
+      from: '2026-09-01',
+      to: '2026-10-18',
+      now: fixedNow,
+    });
+    expect(custom.start.toISOString()).toBe('2026-09-01T00:00:00.000Z');
+    expect(custom.end.toISOString()).toBe('2026-10-18T23:59:59.999Z');
+    expect(custom.groupBy).toBe('day');
+    expect(custom.previousEnd.getTime()).toBe(custom.start.getTime() - 1);
+  });
+
+  it('requires a valid bounded custom date period', () => {
+    const { dashboardQuery, performanceQuery, returnsReportQuery } = createAnalyticsSchemas();
+    const custom = { range: 'custom', from: '2026-10-01', to: '2026-10-18' };
+    expect(dashboardQuery.parse(custom)).toMatchObject(custom);
+    expect(performanceQuery.parse(custom)).toMatchObject(custom);
+    expect(returnsReportQuery.parse(custom)).toMatchObject(custom);
+    expect(() => dashboardQuery.parse({ range: 'custom' })).toThrow();
+    expect(() => dashboardQuery.parse({ ...custom, to: '2026-09-30' })).toThrow();
+    expect(() => dashboardQuery.parse({ ...custom, from: '2026-02-30' })).toThrow();
   });
 
   it('calculates delta percent with edge cases', () => {

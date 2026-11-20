@@ -87,14 +87,14 @@ export function PosProductGrid({
   }, [totalPages, currentPage]);
 
   return (
-    <div className="flex flex-col h-full overflow-hidden rounded border border-slate-200/90 bg-white p-4 shadow-2xs">
+    <div className="flex flex-col h-full overflow-hidden rounded border border-border bg-card p-4 text-card-foreground shadow-2xs">
       {/* Row 1: Search Input + Scan Button */}
       <div className="flex items-center gap-2 w-full shrink-0">
         <div className="relative flex-1">
           <label htmlFor="till-search" className="sr-only">
             {t('pos.search.label', 'Scan or search')}
           </label>
-          <div className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3.5 text-slate-400">
+          <div className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3.5 text-muted-foreground">
             <Search className="size-4" />
           </div>
           <input
@@ -114,7 +114,7 @@ export function PosProductGrid({
               'pos.search.placeholderF2',
               'Search by name, SKU or scan a barcode... (F2)',
             )}
-            className="h-11 w-full rounded border border-blue-500 bg-white ps-10 pe-4 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-all focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 shadow-2xs"
+            className="h-11 w-full rounded border border-blue-500 bg-background ps-10 pe-4 text-sm text-foreground placeholder:text-muted-foreground outline-none transition-all focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 shadow-2xs"
             onChange={(e) => onQChange?.(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Escape') onQChange?.('');
@@ -156,7 +156,7 @@ export function PosProductGrid({
           <label htmlFor="filter-department" className="sr-only">
             {t('pos.categories.all', 'All categories')}
           </label>
-          <div className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-2.5 text-slate-500">
+          <div className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-2.5 text-muted-foreground">
             <Tag className="size-3.5" />
           </div>
           <select
@@ -164,7 +164,7 @@ export function PosProductGrid({
             value={department}
             aria-label={t('pos.departments.all', 'All categories')}
             onChange={(e) => onDepartmentChange?.(e.target.value)}
-            className="h-9 appearance-none rounded border border-slate-200/90 bg-white ps-8 pe-8 text-xs font-medium text-slate-700 outline-none hover:border-slate-300 focus:border-primary focus:ring-1 focus:ring-primary/20 shadow-2xs cursor-pointer"
+            className="h-9 appearance-none rounded border border-border bg-background ps-8 pe-8 text-xs font-medium text-foreground outline-none hover:border-border focus:border-primary focus:ring-1 focus:ring-primary/20 shadow-2xs cursor-pointer"
           >
             <option value="">{t('pos.categories.all', 'All categories')}</option>
             {categories.map((c) => (
@@ -173,7 +173,7 @@ export function PosProductGrid({
               </option>
             ))}
           </select>
-          <div className="pointer-events-none absolute inset-y-0 end-0 flex items-center pe-2.5 text-slate-400">
+          <div className="pointer-events-none absolute inset-y-0 end-0 flex items-center pe-2.5 text-muted-foreground">
             <ChevronDown className="size-3.5" />
           </div>
         </div>
@@ -184,7 +184,7 @@ export function PosProductGrid({
             <label htmlFor="filter-brand" className="sr-only">
               {t('pos.brands.all', 'All brands')}
             </label>
-            <div className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-2.5 text-slate-500">
+            <div className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-2.5 text-muted-foreground">
               <SlidersHorizontal className="size-3.5" />
             </div>
             <select
@@ -192,7 +192,7 @@ export function PosProductGrid({
               value={selectedBrand}
               aria-label={t('pos.brands.all', 'All brands')}
               onChange={(e) => onSelectedBrandChange?.(e.target.value)}
-              className="h-9 appearance-none rounded border border-slate-200/90 bg-white ps-8 pe-8 text-xs font-medium text-slate-700 outline-none hover:border-slate-300 focus:border-primary focus:ring-1 focus:ring-primary/20 shadow-2xs cursor-pointer"
+              className="h-9 appearance-none rounded border border-border bg-background ps-8 pe-8 text-xs font-medium text-foreground outline-none hover:border-border focus:border-primary focus:ring-1 focus:ring-primary/20 shadow-2xs cursor-pointer"
             >
               <option value="">{t('pos.brands.all', 'All brands')}</option>
               {brandList.map((b) => (
@@ -201,7 +201,7 @@ export function PosProductGrid({
                 </option>
               ))}
             </select>
-            <div className="pointer-events-none absolute inset-y-0 end-0 flex items-center pe-2.5 text-slate-400">
+            <div className="pointer-events-none absolute inset-y-0 end-0 flex items-center pe-2.5 text-muted-foreground">
               <ChevronDown className="size-3.5" />
             </div>
           </div>
@@ -213,7 +213,7 @@ export function PosProductGrid({
             <label htmlFor="pos-branch-switcher" className="sr-only">
               {t('pos.branch', 'Branch')}
             </label>
-            <div className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-2.5 text-slate-500">
+            <div className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-2.5 text-muted-foreground">
               <Store className="size-3.5" />
             </div>
             <select
@@ -221,7 +221,7 @@ export function PosProductGrid({
               value={branchId}
               disabled={linesCount > 0}
               onChange={(e) => onSelectBranch(e.target.value)}
-              className="h-9 appearance-none rounded border border-slate-200/90 bg-white ps-8 pe-8 text-xs font-medium text-slate-700 outline-none hover:border-slate-300 focus:border-primary focus:ring-1 focus:ring-primary/20 shadow-2xs cursor-pointer"
+              className="h-9 appearance-none rounded border border-border bg-background ps-8 pe-8 text-xs font-medium text-foreground outline-none hover:border-border focus:border-primary focus:ring-1 focus:ring-primary/20 shadow-2xs cursor-pointer"
             >
               {branchOptions.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -229,7 +229,7 @@ export function PosProductGrid({
                 </option>
               ))}
             </select>
-            <div className="pointer-events-none absolute inset-y-0 end-0 flex items-center pe-2.5 text-slate-400">
+            <div className="pointer-events-none absolute inset-y-0 end-0 flex items-center pe-2.5 text-muted-foreground">
               <ChevronDown className="size-3.5" />
             </div>
           </div>
@@ -240,7 +240,7 @@ export function PosProductGrid({
           <button
             type="button"
             onClick={onResetFilters}
-            className="flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-primary transition-colors px-2 py-1 cursor-pointer"
+            className="flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-primary transition-colors px-2 py-1 cursor-pointer"
           >
             <RotateCcw className="size-3" />
             <span>{t('common.reset', 'Reset')}</span>
@@ -252,9 +252,9 @@ export function PosProductGrid({
           <button
             type="button"
             onClick={onOpenRecentSales}
-            className="ms-auto flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-primary transition-colors py-1 cursor-pointer"
+            className="ms-auto flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-primary transition-colors py-1 cursor-pointer"
           >
-            <Receipt className="size-3.5 text-slate-500" />
+            <Receipt className="size-3.5 text-muted-foreground" />
             <span>{t('pos.recentSales', 'Recent Sales')}</span>
           </button>
         )}
@@ -267,7 +267,7 @@ export function PosProductGrid({
       )}
 
       {/* Subtle Horizontal Divider */}
-      <div className="border-b border-slate-100 my-3 shrink-0" />
+      <div className="border-b border-border my-3 shrink-0" />
 
       {/* 2-Column Product Grid Area (Scrollable) */}
       <div className="flex-1 min-h-0 overflow-y-auto pe-1">
@@ -278,8 +278,8 @@ export function PosProductGrid({
             ))}
           </div>
         ) : results.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full py-16 text-center text-slate-400">
-            <ImageOff className="size-12 stroke-1 text-slate-300 mb-2" />
+          <div className="flex flex-col items-center justify-center h-full py-16 text-center text-muted-foreground">
+            <ImageOff className="size-12 stroke-1 text-muted-foreground/50 mb-2" />
             <p className="text-xs font-medium">{t('pos.search.nothing', 'No products found.')}</p>
           </div>
         ) : (
@@ -301,11 +301,11 @@ export function PosProductGrid({
                   type="button"
                   disabled={disabled}
                   onClick={() => onAdd(item)}
-                  className="group flex flex-col justify-between rounded border border-slate-200/90 bg-white p-2.5 text-start transition-all hover:border-slate-300 hover:shadow-xs active:scale-[0.99] cursor-pointer"
+                  className="group flex flex-col justify-between rounded border border-border bg-background p-2.5 text-start transition-all hover:border-border hover:shadow-xs active:scale-[0.99] cursor-pointer"
                 >
                   <div>
                     {/* Balanced Image Box */}
-                    <div className="relative h-46 w-full rounded bg-slate-100/90 flex items-center justify-center overflow-hidden">
+                    <div className="relative h-46 w-full rounded bg-muted flex items-center justify-center overflow-hidden">
                       {item.image?.url ? (
                         <img
                           src={item.image.url}
@@ -314,24 +314,26 @@ export function PosProductGrid({
                           loading="lazy"
                         />
                       ) : (
-                        <ImageOff className="size-8 text-slate-300 stroke-[1.2]" />
+                        <ImageOff className="size-8 text-muted-foreground/50 stroke-[1.2]" />
                       )}
 
                       {/* Top Right Layers Badge */}
-                      <div className="absolute top-2 end-2 flex items-center gap-1 rounded bg-white/80 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                      <div className="absolute top-2 end-2 flex items-center gap-1 rounded bg-background/80 px-1.5 py-0.5 text-[11px] font-semibold text-foreground">
                         <Layers className="size-3 stroke-[2.2]" />
                         <span>{variantCount}</span>
                       </div>
                     </div>
 
                     {/* Product Name */}
-                    <h3 className="mt-2 text-xs font-semibold text-slate-900 line-clamp-1 group-hover:text-primary transition-colors">
+                    <h3 className="mt-2 text-xs font-semibold text-foreground line-clamp-1 group-hover:text-primary transition-colors">
                       {item.name}
                     </h3>
 
                     {/* Brand / Subtitle */}
                     {brandName && (
-                      <p className="mt-0.5 text-[11px] text-slate-500 line-clamp-1">{brandName}</p>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground line-clamp-1">
+                        {brandName}
+                      </p>
                     )}
 
                     {/* Variant Option Pills */}
@@ -340,7 +342,7 @@ export function PosProductGrid({
                         {displayOptions.map((opt, idx) => (
                           <span
                             key={idx}
-                            className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium text-slate-600 border border-slate-200 bg-white"
+                            className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground border border-border bg-background"
                           >
                             {opt}
                           </span>
@@ -351,10 +353,10 @@ export function PosProductGrid({
 
                   {/* Bottom Row: Price & Stock */}
                   <div className="mt-2 pt-1.5 flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-900 tabular-nums">
+                    <span className="text-xs font-bold text-foreground tabular-nums">
                       {fmt.money(item.price)}
                     </span>
-                    <span className="rounded bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 tabular-nums">
+                    <span className="rounded bg-muted px-2.5 py-0.5 text-[11px] font-semibold text-foreground tabular-nums">
                       {item.onHand ?? 0}
                     </span>
                   </div>
@@ -367,9 +369,9 @@ export function PosProductGrid({
 
       {/* Bottom Dynamic Pagination Controls (Shown only if products > 50) */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 mt-2 shrink-0">
+        <div className="flex items-center justify-between border-t border-border pt-2.5 mt-2 shrink-0">
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-medium text-slate-500 tabular-nums">
+            <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
               {startCount}-{endCount} of {results.length}
             </span>
           </div>
@@ -381,7 +383,7 @@ export function PosProductGrid({
               size="sm"
               disabled={currentPage <= 1}
               onClick={() => onPageChange(currentPage - 1)}
-              className="size-7 p-0 rounded text-slate-600 disabled:opacity-40"
+              className="size-7 p-0 rounded text-muted-foreground disabled:opacity-40"
               aria-label="Previous page"
             >
               <ChevronLeft className="size-3.5" />
@@ -389,7 +391,7 @@ export function PosProductGrid({
 
             {pageNumbers.map((p, idx) =>
               p === '...' ? (
-                <span key={`dots-${idx}`} className="px-1 text-xs text-slate-400">
+                <span key={`dots-${idx}`} className="px-1 text-xs text-muted-foreground">
                   …
                 </span>
               ) : (
@@ -402,7 +404,7 @@ export function PosProductGrid({
                   className={`size-7 p-0 rounded text-xs font-semibold tabular-nums ${
                     p === currentPage
                       ? 'bg-primary text-white hover:bg-primary/90'
-                      : 'text-slate-700 hover:bg-slate-100'
+                      : 'text-foreground hover:bg-muted'
                   }`}
                   aria-label={`Page ${p}`}
                   aria-current={p === currentPage ? 'page' : undefined}
@@ -412,7 +414,7 @@ export function PosProductGrid({
               ),
             )}
 
-            <span className="px-1.5 text-xs font-bold text-slate-700 tabular-nums">
+            <span className="px-1.5 text-xs font-bold text-foreground tabular-nums">
               {currentPage} / {totalPages}
             </span>
 
@@ -422,7 +424,7 @@ export function PosProductGrid({
               size="sm"
               disabled={currentPage >= totalPages}
               onClick={() => onPageChange(currentPage + 1)}
-              className="size-7 p-0 rounded text-slate-600 disabled:opacity-40"
+              className="size-7 p-0 rounded text-muted-foreground disabled:opacity-40"
               aria-label="Next page"
             >
               <ChevronRight className="size-3.5" />

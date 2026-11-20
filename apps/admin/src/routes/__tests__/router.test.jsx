@@ -139,6 +139,21 @@ describe('route guards', () => {
     expect(await screen.findByRole('heading', { name: 'Access denied' })).toBeInTheDocument();
   });
 
+  it('keeps the old tracking URL but opens Tracking inside Settings', async () => {
+    mockFetch({
+      'GET /api/v1/staff/me/access': () => json(200, { data: useAuthStore.getState().access }),
+      'GET /api/v1/tracking': () => json(200, { data: { integrations: [], consent: {} } }),
+    });
+    signIn(['tracking.manage']);
+    const router = renderAt('/tracking');
+    expect(await screen.findByRole('tab', { name: 'Tracking' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(router.state.location.pathname).toBe('/settings');
+    expect(router.state.location.search).toBe('?tab=tracking');
+  });
+
   it('home redirects users without dashboard access to their first section', async () => {
     signIn(['order.view']);
     const router = renderAt('/');

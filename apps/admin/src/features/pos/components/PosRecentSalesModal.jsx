@@ -50,18 +50,18 @@ export function PosRecentSalesModal({ open, onOpenChange, branchId, onSelectRece
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl p-0 overflow-hidden rounded-lg border-slate-200">
+      <DialogContent className="max-w-2xl p-0 overflow-hidden rounded-lg border-border">
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-5 py-3.5">
+        <div className="flex items-center justify-between border-b border-border bg-muted/50 px-5 py-3.5">
           <div className="flex items-center gap-2.5">
             <div className="flex size-8 items-center justify-center rounded-md bg-primary/10 text-primary">
               <Receipt className="size-4" />
             </div>
             <div>
-              <DialogTitle className="text-sm font-bold text-slate-900 leading-tight">
+              <DialogTitle className="text-sm font-bold text-foreground leading-tight">
                 {t('pos.recentSalesModal.title', 'Recent Sales & Receipts')}
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500">
+              <DialogDescription className="text-xs text-muted-foreground">
                 {t(
                   'pos.recentSalesModal.description',
                   'Look up any previous sale to view or reprint its thermal receipt.',
@@ -72,10 +72,10 @@ export function PosRecentSalesModal({ open, onOpenChange, branchId, onSelectRece
         </div>
 
         {/* Search Bar */}
-        <div className="p-4 border-b border-slate-100 bg-white">
+        <div className="p-4 border-b border-border bg-background">
           <form onSubmit={handleSearchSubmit} className="flex gap-2">
             <div className="relative flex-1">
-              <Search className="absolute start-3 top-1/2 -translate-y-1/2 size-3.5 text-slate-400" />
+              <Search className="absolute start-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
               <input
                 type="text"
                 value={searchTerm}
@@ -84,7 +84,7 @@ export function PosRecentSalesModal({ open, onOpenChange, branchId, onSelectRece
                   'pos.recentSalesModal.searchPlaceholder',
                   'Search receipt # or customer phone...',
                 )}
-                className="w-full h-9 ps-9 pe-3 rounded-md border border-slate-200 text-xs font-medium text-slate-800 placeholder:text-slate-400 outline-none focus:border-primary shadow-2xs"
+                className="w-full h-9 ps-9 pe-3 rounded-md border border-border text-xs font-medium text-foreground placeholder:text-muted-foreground outline-none focus:border-primary shadow-2xs"
               />
             </div>
             <Button type="submit" size="sm" className="h-9 px-4 text-xs font-semibold rounded-md">
@@ -99,7 +99,7 @@ export function PosRecentSalesModal({ open, onOpenChange, branchId, onSelectRece
                   setSearchTerm('');
                   setQuery('');
                 }}
-                className="h-9 text-xs font-medium text-slate-500"
+                className="h-9 text-xs font-medium text-muted-foreground"
               >
                 {t('pos.recentSalesModal.clear', 'Clear')}
               </Button>
@@ -108,16 +108,18 @@ export function PosRecentSalesModal({ open, onOpenChange, branchId, onSelectRece
         </div>
 
         {/* Sales List Table */}
-        <div className="max-h-[60vh] overflow-y-auto p-4 bg-slate-50/50">
+        <div className="max-h-[60vh] overflow-y-auto p-4 bg-muted/50">
           {isPending ? (
-            <div className="py-12 flex flex-col items-center justify-center gap-2 text-slate-400">
+            <div className="py-12 flex flex-col items-center justify-center gap-2 text-muted-foreground">
               <Loader2 className="size-6 animate-spin text-primary" />
               <span className="text-xs">{t('common.loading', 'Loading sales...')}</span>
             </div>
           ) : isError ? (
-            <div className="py-8 text-center text-xs text-rose-600">{errorMessage(t, error)}</div>
+            <div className="py-8 text-center text-xs text-rose-600 dark:text-rose-400">
+              {errorMessage(t, error)}
+            </div>
           ) : sales.length === 0 ? (
-            <div className="py-12 text-center text-xs text-slate-400">
+            <div className="py-12 text-center text-xs text-muted-foreground">
               {t('pos.recentSalesModal.empty', 'No recent sales found.')}
             </div>
           ) : (
@@ -125,11 +127,11 @@ export function PosRecentSalesModal({ open, onOpenChange, branchId, onSelectRece
               {sales.map((sale) => (
                 <div
                   key={sale.id}
-                  className="flex items-center justify-between gap-3 p-3 rounded-md border border-slate-200 bg-white hover:border-slate-300 transition-colors shadow-2xs"
+                  className="flex items-center justify-between gap-3 p-3 rounded-md border border-border bg-background hover:border-border transition-colors shadow-2xs"
                 >
                   <div className="flex flex-col min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-slate-900">
+                      <span className="font-mono text-xs font-bold text-foreground">
                         {sale.orderNo}
                       </span>
                       <Badge
@@ -141,7 +143,7 @@ export function PosRecentSalesModal({ open, onOpenChange, branchId, onSelectRece
                         {sale.status}
                       </Badge>
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-500 mt-1">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground mt-1">
                       <span>
                         {fmt.dateTime(sale.placedAt, { dateStyle: 'short', timeStyle: 'short' })}
                       </span>
@@ -161,7 +163,7 @@ export function PosRecentSalesModal({ open, onOpenChange, branchId, onSelectRece
                   </div>
 
                   <div className="flex items-center gap-3 shrink-0">
-                    <span className="font-bold tabular-nums text-sm text-slate-900">
+                    <span className="font-bold tabular-nums text-sm text-foreground">
                       {fmt.money(sale.total)}
                     </span>
                     <Button

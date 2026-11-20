@@ -284,4 +284,24 @@ describe('Analytics API Module (P8.1)', () => {
     expect(res.body.data.period.groupBy).toBe('hour');
     expect(res.body.data.salesOverTime.length).toBe(24);
   });
+
+  it('accepts an inclusive custom date range and rejects incomplete ranges', async () => {
+    const res = await request(app)
+      .get(`${BASE}?range=custom&from=2026-10-01&to=2026-10-15`)
+      .set('Authorization', `Bearer ${rootToken}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.period).toMatchObject({
+      range: 'custom',
+      groupBy: 'day',
+      start: '2026-10-01T00:00:00.000Z',
+      end: '2026-10-15T23:59:59.999Z',
+    });
+
+    const invalid = await request(app)
+      .get(`${BASE}?range=custom&from=2026-10-01`)
+      .set('Authorization', `Bearer ${rootToken}`);
+    expect(invalid.status).toBe(400);
+    expect(invalid.body.error.code).toBe('VALIDATION_ERROR');
+  });
 });

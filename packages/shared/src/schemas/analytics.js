@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const ANALYTICS = Object.freeze({
-  RANGES: Object.freeze(['today', '7d', '30d', '90d', 'year']),
+  RANGES: Object.freeze(['today', '7d', '30d', '90d', 'year', 'custom']),
   DIMENSIONS: Object.freeze(['staff', 'product', 'category', 'brand', 'branch', 'channel']),
   SORT_FIELDS: Object.freeze(['revenue', 'quantity', 'orders', 'name', 'profit']),
 });
@@ -67,15 +67,23 @@ export function parseLookbackDays(lookback = '30d') {
  * Calculates start, end, previousStart, previousEnd, and bucket grouping for a range.
  * Pure function so it can be tested with a deterministic `now`.
  *
- * @param {{ range?: string, now?: Date }} [opts]
+ * @param {{ range?: string, from?: string, to?: string, now?: Date }} [opts]
  */
-export function resolveAnalyticsPeriod({ range = '7d', now = new Date() } = {}) {
+export function resolveAnalyticsPeriod({ range = '7d', from, to, now = new Date() } = {}) {
   const end = new Date(now);
   const start = new Date(now);
   let groupBy = 'day';
   let diffMs = 0;
 
   switch (range) {
+    case 'custom': {
+      start.setTime(new Date(`${from}T00:00:00.000Z`).getTime());
+      end.setTime(new Date(`${to}T23:59:59.999Z`).getTime());
+      diffMs = end.getTime() - start.getTime() + 1;
+      const days = Math.ceil(diffMs / 86_400_000);
+      groupBy = days <= 2 ? 'hour' : days > 90 ? 'month' : 'day';
+      break;
+    }
     case 'today': {
       start.setUTCHours(0, 0, 0, 0);
       end.setUTCHours(23, 59, 59, 999);
@@ -148,14 +156,41 @@ export function calculateDeltaPercent(current = 0, previous = 0) {
 }
 
 export function createAnalyticsSchemas() {
-  const dashboardQuery = z.object({
-    range: z.enum(ANALYTICS.RANGES).default('7d'),
+  const dateOnly = z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .refine((value) => {
+      const parsed = new Date(`${value}T00:00:00.000Z`);
+      return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+    });
+  const withPeriod = (shape) =>
+    z
+      .object({
+        ...shape,
+        range: z.enum(ANALYTICS.RANGES).default('7d'),
+        from: dateOnly.optional(),
+        to: dateOnly.optional(),
+      })
+      .superRefine((value, ctx) => {
+        if (value.range !== 'custom') return;
+        if (!value.from)
+          ctx.addIssue({ code: 'custom', path: ['from'], message: 'validation.required' });
+        if (!value.to)
+          ctx.addIssue({ code: 'custom', path: ['to'], message: 'validation.required' });
+        if (!value.from || !value.to) return;
+        const days = (Date.parse(value.to) - Date.parse(value.from)) / 86_400_000 + 1;
+        if (days < 1)
+          ctx.addIssue({ code: 'custom', path: ['to'], message: 'validation.invalidType' });
+        if (days > 1826)
+          ctx.addIssue({ code: 'custom', path: ['to'], message: 'validation.tooLong' });
+      });
+
+  const dashboardQuery = withPeriod({
     branchId: z.string().trim().optional().nullable(),
   });
 
-  const performanceQuery = z.object({
+  const performanceQuery = withPeriod({
     dimension: z.enum(ANALYTICS.DIMENSIONS).default('product'),
-    range: z.enum(ANALYTICS.RANGES).default('7d'),
     branchId: z.string().trim().optional().nullable(),
     limit: z.coerce.number().int().min(1).max(200).default(50),
     sortBy: z.enum(ANALYTICS.SORT_FIELDS).default('revenue'),
@@ -182,9 +217,8 @@ export function createAnalyticsSchemas() {
     sortDir: z.enum(['asc', 'desc']).default('asc'),
   });
 
-  const returnsReportQuery = z.object({
+  const returnsReportQuery = withPeriod({
     dimension: z.enum(RETURNS_ANALYTICS.DIMENSIONS).default('all'),
-    range: z.enum(ANALYTICS.RANGES).default('7d'),
     branchId: z.string().trim().optional().nullable(),
     channel: z.enum(RETURNS_ANALYTICS.CHANNELS).default('all'),
     limit: z.coerce.number().int().min(1).max(200).default(50),

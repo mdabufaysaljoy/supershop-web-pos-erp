@@ -1,5 +1,6 @@
 import { Building2, Calendar, Download, Layers } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { DateRangePicker } from '@/components/DateRangePicker';
 import { useInventoryBranches } from '@/features/inventory/resource';
 
 export function PerformanceFilters({
@@ -7,6 +8,7 @@ export function PerformanceFilters({
   onDimensionChange,
   range,
   onRangeChange,
+  onCustomRange,
   branchId,
   onBranchChange,
   onExportCsv,
@@ -102,6 +104,7 @@ export function PerformanceFilters({
           </button>
         </div>
       </div>
+      <DateRangePicker active={range === 'custom'} onApply={onCustomRange} />
     </div>
   );
 }

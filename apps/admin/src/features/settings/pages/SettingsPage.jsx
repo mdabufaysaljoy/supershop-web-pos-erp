@@ -1,3 +1,4 @@
+import { PERMISSIONS as P } from '@supershop/shared';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
@@ -6,51 +7,67 @@ import { NotificationsTab } from '@/features/notifications/pages/NotificationsTa
 import { PaymentsTab } from '@/features/paymentMethods/pages/PaymentsTab';
 import { PrintingTab } from '@/features/printing/pages/PrintingTab';
 import { LoyaltyTab } from '@/features/loyalty/pages/LoyaltyTab';
+import { TrackingPage } from '@/features/tracking/pages/TrackingPage';
+import { useCan } from '@/lib/permissions';
 import { LanguagesTab } from './LanguagesTab';
 
-/** Settings tabs are addressable through ?tab=. Unknown and retired tabs open Payments. */
+/** Settings tabs are addressable through ?tab= and filtered to the staff member's permissions. */
 const TABS = [
   {
     id: 'payments',
     label: 'settings.tabs.payments',
+    permission: P.SETTINGS_VIEW,
     Component: PaymentsTab,
   },
   {
     id: 'loyalty',
     label: 'settings.tabs.loyalty',
+    permission: P.SETTINGS_VIEW,
     Component: LoyaltyTab,
   },
   {
     id: 'printing',
     label: 'settings.tabs.printing',
+    permission: P.SETTINGS_VIEW,
     Component: PrintingTab,
   },
   {
     id: 'notifications',
     label: 'settings.tabs.notifications',
+    permission: P.SETTINGS_VIEW,
     Component: NotificationsTab,
   },
   {
     id: 'languages',
     label: 'settings.tabs.languages',
+    permission: P.SETTINGS_VIEW,
     Component: LanguagesTab,
+  },
+  {
+    id: 'tracking',
+    label: 'settings.tabs.tracking',
+    permission: P.TRACKING_MANAGE,
+    Component: TrackingPage,
+    componentProps: { embedded: true },
   },
 ];
 
 export function SettingsPage() {
   const { t } = useTranslation();
+  const can = useCan();
   const [params, setParams] = useSearchParams();
+  const tabs = TABS.filter((tab) => can(tab.permission));
   const requested = params.get('tab');
-  const active = TABS.find((tab) => tab.id === requested) ?? TABS[0];
+  const active = tabs.find((tab) => tab.id === requested) ?? tabs[0];
   useEffect(() => {
     if (requested !== active.id) setParams({ tab: active.id }, { replace: true });
   }, [active.id, requested, setParams]);
-  const { Component } = active;
+  const { Component, componentProps } = active;
   return (
     <div className="grid gap-6">
       <PageHeader title={t('settings.title')} description={t('settings.description')} />
       <div role="tablist" aria-label={t('settings.title')} className="flex gap-1 border-b">
-        {TABS.map((tab) => (
+        {tabs.map((tab) => (
           <button
             key={tab.id}
             role="tab"
@@ -64,7 +81,7 @@ export function SettingsPage() {
         ))}
       </div>
       <div role="tabpanel">
-        <Component />
+        <Component {...componentProps} />
       </div>
     </div>
   );

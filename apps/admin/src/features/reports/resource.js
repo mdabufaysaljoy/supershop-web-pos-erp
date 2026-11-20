@@ -8,7 +8,9 @@ const BASE = '/api/v1/analytics/performance';
  *
  * @param {{
  *   dimension?: 'staff' | 'product' | 'category' | 'brand' | 'branch' | 'channel',
- *   range?: 'today' | '7d' | '30d' | '90d' | 'year',
+ *   range?: 'today' | '7d' | '30d' | '90d' | 'year' | 'custom',
+ *   from?: string,
+ *   to?: string,
  *   branchId?: string | null,
  *   limit?: number,
  *   sortBy?: string,
@@ -18,12 +20,15 @@ const BASE = '/api/v1/analytics/performance';
 export function usePerformanceReport({
   dimension = 'product',
   range = '7d',
+  from,
+  to,
   branchId = null,
   limit = 50,
   sortBy = 'revenue',
   sortDir = 'desc',
 } = {}) {
   const query = { dimension, range, limit, sortBy, sortDir };
+  if (range === 'custom') Object.assign(query, { from, to });
   if (branchId) query.branchId = branchId;
 
   return useQuery({
@@ -89,7 +94,9 @@ const RETURNS_BASE = '/api/v1/analytics/returns';
  *
  * @param {{
  *   dimension?: 'all' | 'product' | 'category' | 'staff' | 'branch' | 'online' | 'channel',
- *   range?: 'today' | '7d' | '30d' | '90d' | 'year',
+ *   range?: 'today' | '7d' | '30d' | '90d' | 'year' | 'custom',
+ *   from?: string,
+ *   to?: string,
  *   branchId?: string | null,
  *   channel?: 'all' | 'pos' | 'online',
  *   limit?: number,
@@ -100,6 +107,8 @@ const RETURNS_BASE = '/api/v1/analytics/returns';
 export function useReturnsReport({
   dimension = 'all',
   range = '7d',
+  from,
+  to,
   branchId = null,
   channel = 'all',
   limit = 50,
@@ -107,6 +116,7 @@ export function useReturnsReport({
   sortDir = 'desc',
 } = {}) {
   const query = { dimension, range, channel, limit, sortBy, sortDir };
+  if (range === 'custom') Object.assign(query, { from, to });
   if (branchId) query.branchId = branchId;
 
   return useQuery({

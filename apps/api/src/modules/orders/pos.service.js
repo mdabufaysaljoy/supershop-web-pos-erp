@@ -191,9 +191,8 @@ function assertDiscountsFit(actor, input, priced) {
   if (details.length) throw new ValidationError(details, 'That discount is too large');
 }
 
-/** What is on the shelf of THIS branch — the till cannot sell another branch's stock. */
-async function assertOnShelf(branchId, items) {
-  if (getSetting('pos.allowOversell')) return;
+/** What this sale would take below zero on THIS branch. */
+async function stockShortages(branchId, items) {
   const onHand = await getOnHand(
     branchId,
     items.map((i) => str(i.variantId)),
@@ -202,20 +201,17 @@ async function assertOnShelf(branchId, items) {
   for (const item of items)
     wanted.set(str(item.variantId), (wanted.get(str(item.variantId)) ?? 0) + item.qty);
   const short = [...wanted.entries()].filter(([id, qty]) => (onHand.get(id) ?? 0) < qty);
-  if (short.length)
-    throw outOfStock(
-      short.map(([id, qty]) => {
-        const item = items.find((i) => str(i.variantId) === id);
-        return {
-          path: `items.${id}`,
-          message: V.QTY_INSUFFICIENT,
-          variantId: id,
-          name: item?.name,
-          wanted: qty,
-          available: onHand.get(id) ?? 0,
-        };
-      }),
-    );
+  return short.map(([id, qty]) => {
+    const item = items.find((i) => str(i.variantId) === id);
+    return {
+      path: `items.${id}`,
+      message: V.QTY_INSUFFICIENT,
+      variantId: id,
+      name: item?.name,
+      wanted: qty,
+      available: onHand.get(id) ?? 0,
+    };
+  });
 }
 
 /**
@@ -379,7 +375,9 @@ export async function createPosSale(actor, input, { idempotencyKey = null } = {}
   const redeeming = Math.max(0, Math.round(input.redeemPoints ?? 0));
   const priced = priceForSale(lines, input.orderDiscount ?? null, pointsValue(redeeming));
   assertDiscountsFit(actor, input, priced);
-  await assertOnShelf(input.branchId, priced.items);
+  const shortages = await stockShortages(input.branchId, priced.items);
+  if (shortages.length && !input.note)
+    throw outOfStock([...shortages, { path: 'note', message: V.REQUIRED }]);
 
   const payments = await resolvePayments(input.payments, priced.totals.total, lang);
   const tender = tenderSummary(priced.totals.total, payments);
@@ -429,7 +427,9 @@ export async function createPosSale(actor, input, { idempotencyKey = null } = {}
           branchId: input.branchId,
           lines: priced.items.map((i) => ({ variantId: str(i.variantId), qty: i.qty })),
           ref: { type: 'order', id: str(orderId) },
-          note: '',
+          note: input.note ?? '',
+          // A documented cashier reason is the explicit authority to book a negative balance.
+          allowNegative: Boolean(input.note),
         },
         { session, actorId: actor.staffId, idempotencyKey: key ? `${key}:stock` : null },
       );

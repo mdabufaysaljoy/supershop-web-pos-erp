@@ -229,6 +229,11 @@ export function PosPage() {
   const subtotal = sale.priced?.totals?.subtotal ?? sale.totals?.subtotal ?? total;
   const unsure = sale.stale || !online;
   const tender = useMemo(() => tenderSummary(total, payments), [total, payments]);
+  const needsStockReason = sale.sale.lines.some(
+    (line) => Number.isFinite(line.onHand) && line.qty > line.onHand,
+  );
+  const saleNoteLength = sale.sale.note?.trim().length ?? 0;
+  const saleNoteInvalid = (needsStockReason || saleNoteLength > 0) && saleNoteLength < 3;
 
   const handleQChange = (newQ) => {
     setQ(newQ);
@@ -469,6 +474,8 @@ export function PosPage() {
                   sale={sale.sale}
                   subtotal={subtotal}
                   onOrderDiscount={(discount) => sale.patch({ orderDiscount: discount })}
+                  onNote={(note) => sale.patch({ note })}
+                  needsStockReason={needsStockReason}
                 >
                   <SaleLines
                     sale={sale.sale}
@@ -501,7 +508,7 @@ export function PosPage() {
                       lineCount={sale.sale.lines.length}
                       tender={tender}
                       busy={sell.isPending}
-                      blocked={unsure || !sale.sale.lines.length}
+                      blocked={unsure || !sale.sale.lines.length || saleNoteInvalid}
                       payments={payments}
                       onClear={() => {
                         sale.clear();

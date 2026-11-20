@@ -88,7 +88,7 @@ describe('printing through QZ Tray', () => {
       data: '{"call":"print"}',
     });
     expect(client.print).toHaveBeenCalledWith({ printer: 'EPSON TM-T20' }, [
-      { type: 'raw', format: 'base64', data: 'AAA=' },
+      { type: 'raw', format: 'command', flavor: 'base64', data: 'AAA=' },
     ]);
   });
 
@@ -101,6 +101,27 @@ describe('printing through QZ Tray', () => {
     await connector.printRaw({ printer: 'EPSON TM-T20', data: 'AAA=' });
     // An empty signature is what QZ Tray refuses; the browser never invents one.
     expect(await settle(client.wiring.signature, '{"call":"print"}')).toBe('');
+  });
+
+  it('keeps QZ image conversion before the correctly labelled raw command bytes', async () => {
+    mockFetch({
+      [STATUS]: statusRoute('qz'),
+      [CERT]: new Response('-----BEGIN CERTIFICATE-----', { status: 200 }),
+    });
+    await connector.printRaw({
+      printer: 'EPSON TM-T20',
+      logoUrl: '/media/logo.webp',
+      data: 'AAA=',
+    });
+    expect(client.print).toHaveBeenCalledWith({ printer: 'EPSON TM-T20' }, [
+      expect.objectContaining({
+        type: 'raw',
+        format: 'image',
+        flavor: 'file',
+        data: 'http://localhost:3000/media/logo.webp',
+      }),
+      { type: 'raw', format: 'command', flavor: 'base64', data: 'AAA=' },
+    ]);
   });
 });
 
@@ -119,7 +140,7 @@ describe('printing through NanoPrint', () => {
     expect(m.count(CERT)).toBe(0);
     // The bytes go out exactly as they do under QZ Tray.
     expect(client.print).toHaveBeenCalledWith({ printer: 'EPSON TM-T20' }, [
-      { type: 'raw', format: 'base64', data: 'AAA=' },
+      { type: 'raw', format: 'command', flavor: 'base64', data: 'AAA=' },
     ]);
   });
 
@@ -128,7 +149,7 @@ describe('printing through NanoPrint', () => {
     expect(await connector.listPrinters()).toEqual(['EPSON TM-T20', 'Zebra ZD220']);
   });
 
-  it('sends the configured logo before the server-built receipt bytes', async () => {
+  it('sends NanoPrint one raw command job and leaves QZ-only image conversion out', async () => {
     mockFetch({ [STATUS]: statusRoute('nanoprint') });
     await connector.printRaw({
       printer: 'EPSON TM-T20',
@@ -136,13 +157,7 @@ describe('printing through NanoPrint', () => {
       data: 'AAA=',
     });
     expect(client.print).toHaveBeenCalledWith({ printer: 'EPSON TM-T20' }, [
-      expect.objectContaining({
-        type: 'raw',
-        format: 'image',
-        flavor: 'file',
-        data: 'http://localhost:3000/media/logo.webp',
-      }),
-      { type: 'raw', format: 'base64', data: 'AAA=' },
+      { type: 'raw', format: 'command', flavor: 'base64', data: 'AAA=' },
     ]);
   });
 });

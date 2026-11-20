@@ -485,10 +485,7 @@ const DEFINITIONS = [
     default: 2000,
     public: true,
   },
-  /**
-   * Whether the till may sell what the system says is not on the shelf. Off by default: a count
-   * that silently goes negative is how stock stops meaning anything.
-   */
+  /** Legacy exchange-stock override; direct POS oversells instead require a documented note. */
   { key: 'pos.allowOversell', group: 'pos', schema: bool(), default: false },
   /**
    * Whether ringing up a counter sale requires an open shift in that branch (P6.5).

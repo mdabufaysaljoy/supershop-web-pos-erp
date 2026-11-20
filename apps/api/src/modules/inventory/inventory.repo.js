@@ -24,7 +24,7 @@ export function changeLevel({ variantId, productId, branchId, delta, allowNegati
       $set: { lastMovementAt: at },
       $setOnInsert: { productId, lowStockThreshold: null },
     },
-    { upsert: !decrease, returnDocument: 'after', session, lean: true },
+    { upsert: !decrease || allowNegative, returnDocument: 'after', session, lean: true },
   );
 }
 

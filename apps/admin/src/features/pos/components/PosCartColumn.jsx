@@ -1,5 +1,5 @@
 import { PERMISSIONS as P } from '@supershop/shared';
-import { MoneyInput } from '@supershop/ui';
+import { FormField, MoneyInput, PlainTextInput } from '@supershop/ui';
 import { ShoppingCart } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -33,7 +33,14 @@ const typedValue = (orderDiscount, type) =>
  * POS Column 3: Dedicated Product Cart Column
  * Displays basket lines with stepper quantities, line discounts, subtotal, and cart discounts.
  */
-export function PosCartColumn({ sale, subtotal, onOrderDiscount, children }) {
+export function PosCartColumn({
+  sale,
+  subtotal,
+  onOrderDiscount,
+  onNote,
+  needsStockReason,
+  children,
+}) {
   const { t } = useTranslation();
   const can = useCan();
   const mayDiscount = can(P.POS_DISCOUNT);
@@ -46,6 +53,8 @@ export function PosCartColumn({ sale, subtotal, onOrderDiscount, children }) {
       : false;
 
   const lineCount = sale?.lines?.length ?? 0;
+  const noteLength = sale?.note?.trim().length ?? 0;
+  const noteInvalid = (needsStockReason || noteLength > 0) && noteLength < 3;
 
   return (
     <div className="flex flex-col h-full overflow-hidden rounded border border-border bg-card p-4 text-card-foreground shadow-2xs">
@@ -109,6 +118,24 @@ export function PosCartColumn({ sale, subtotal, onOrderDiscount, children }) {
             {t('pos.lines.discountCapped', { percent: maxBps / 100 })}
           </p>
         )}
+
+        <FormField
+          label={t('pos.cart.saleReason')}
+          description={t('pos.cart.saleReasonHelp')}
+          error={noteInvalid ? t('pos.cart.saleReasonMinimum') : undefined}
+          required={needsStockReason}
+        >
+          <PlainTextInput
+            value={sale?.note ?? ''}
+            minLength={3}
+            maxLength={300}
+            required={needsStockReason}
+            aria-invalid={noteInvalid || undefined}
+            placeholder={t('pos.cart.saleReasonPlaceholder')}
+            className="h-8 w-full rounded border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary/20"
+            onChange={(event) => onNote(event.target.value)}
+          />
+        </FormField>
       </div>
     </div>
   );

@@ -127,7 +127,10 @@ export async function printRaw({ printer, data, logoUrl }) {
   const agent = await connect();
   const config = agent.configs.create(printer);
   const payload = [];
-  if (logoUrl) {
+  // NanoPrint deliberately accepts raw command jobs only. QZ Tray can additionally turn an image
+  // file into printer commands, so a configured logo is sent only through QZ; the receipt bytes
+  // themselves remain identical for both agents.
+  if (logoUrl && wiredFor === 'qz') {
     const absoluteLogoUrl = new URL(logoUrl, window.location.origin).toString();
     payload.push({
       type: 'raw',
@@ -137,7 +140,7 @@ export async function printRaw({ printer, data, logoUrl }) {
       options: { language: 'escpos', imageEncoding: 'gs_v_0', dotDensity: 'double' },
     });
   }
-  payload.push({ type: 'raw', format: 'base64', data });
+  payload.push({ type: 'raw', format: 'command', flavor: 'base64', data });
   await agent.print(config, payload);
 }
 

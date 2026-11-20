@@ -101,7 +101,8 @@ export function createPosSchemas({
         .min(0, { error: V.INVALID_TYPE })
         .max(1_000_000, { error: V.TOO_LONG })
         .optional(),
-      note: plainText({ max: 300 }).optional(),
+      /** Required by the service when stock must go below zero; otherwise an optional sale note. */
+      note: plainText({ min: 3, max: 300 }).optional(),
       lang: z.enum(Object.values(LANGUAGES), { error: V.INVALID_TYPE }).optional(),
     })
     .strict();

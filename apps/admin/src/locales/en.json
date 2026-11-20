@@ -2230,7 +2230,11 @@
     },
     "cart": {
       "title": "Product Cart",
-      "subtotal": "Subtotal (incl. VAT)"
+      "subtotal": "Subtotal (incl. VAT)",
+      "saleReason": "Sale reason / note",
+      "saleReasonPlaceholder": "e.g. Stock count pending",
+      "saleReasonHelp": "Required when selling more than the recorded stock.",
+      "saleReasonMinimum": "Enter at least 3 characters."
     },
     "filters": {
       "title": "Filters"
@@ -2290,7 +2294,7 @@
       "remove": "Remove the held sale for {{customer}}"
     },
     "printReceipt": "Print the receipt again",
-    "printFailed": "The receipt could not be printed. Check that QZ Tray is running on this machine. {{reason}}",
+    "printFailed": "The receipt could not be printed. Check that the configured print agent is running on this machine. {{reason}}",
     "departments": {
       "label": "Department",
       "all": "All departments"

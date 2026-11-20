@@ -238,6 +238,27 @@ describe('Stock Ledger Invariants (P10.2 Unit Suite)', () => {
     expect(sales).toHaveLength(0);
   });
 
+  it('books a documented negative sale even when the stock row did not exist yet', async () => {
+    const { v } = await setupFixtures();
+    const result = await withTransaction((session) =>
+      applyStockOperation(
+        {
+          type: 'sale',
+          branchId: branchId.toString(),
+          lines: [{ variantId: v._id.toString(), qty: 2 }],
+          note: 'Stock count pending',
+          allowNegative: true,
+        },
+        { session, actorId: actorId.toString() },
+      ),
+    );
+
+    expect(result.movements[0]).toMatchObject({ delta: -2, balanceAfter: -2 });
+    expect(await StockLevel.findOne({ variantId: v._id, branchId }).lean()).toMatchObject({
+      onHand: -2,
+    });
+  });
+
   it('enforces idempotency on operations with duplicate idempotency keys', async () => {
     const { v } = await setupFixtures();
     const vId = v._id;

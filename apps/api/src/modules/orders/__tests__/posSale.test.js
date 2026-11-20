@@ -159,6 +159,34 @@ describe('ringing a sale up', () => {
     expect(await onHand(ids.red)).toBe(before - 2);
   });
 
+  it('allows documented out-of-stock sales and keeps the reason with the order', async () => {
+    const withoutReason = await till().sell(
+      basket({
+        items: [{ variantId: ids.red, qty: 6 }],
+        payments: [{ method: 'cash', amount: 69_000 }],
+      }),
+    );
+    expect(withoutReason.status).toBe(409);
+    expect(withoutReason.body.error.details).toContainEqual({
+      path: 'note',
+      message: 'validation.required',
+    });
+
+    const sale = await ok(
+      await till().sell(
+        basket({
+          items: [{ variantId: ids.red, qty: 6 }],
+          payments: [{ method: 'cash', amount: 69_000 }],
+          note: 'Stock count pending',
+        }),
+      ),
+      201,
+    );
+
+    expect(await onHand(ids.red)).toBe(-1);
+    expect((await Order.findById(sale.id).lean()).note).toBe('Stock count pending');
+  });
+
   it('tells the shop it was paid, so loyalty and receipts can follow', async () => {
     const sale = await ok(await till().sell(basket()), 201);
     expect(paid.at(-1)).toMatchObject({

@@ -157,6 +157,48 @@ describe('the basket', () => {
     await toPay('SAR 115.00');
   });
 
+  it('requires a three-character reason before completing an out-of-stock sale', async () => {
+    const user = userEvent.setup();
+    const m = setup({
+      routes: {
+        'GET /api/v1/pos/search': json(200, {
+          data: [
+            {
+              ...SHIRT,
+              onHand: 0,
+              variants: [{ ...SHIRT.variants[0], onHand: 0 }],
+            },
+          ],
+        }),
+        'POST /api/v1/pos/sales': json(201, {
+          data: {
+            id: 'o1',
+            orderNo: 'POS-000001',
+            totals: { total: 11_500 },
+            changeGiven: 0,
+            payments: [{ method: 'cash', amount: 11_500 }],
+          },
+        }),
+      },
+    });
+    await addShirt(user);
+    await toPay('SAR 115.00');
+    await user.click(screen.getByRole('button', { name: /Exact amount/ }));
+
+    const complete = screen.getByRole('button', { name: 'Complete sale' });
+    const reason = screen.getByLabelText(/Sale reason \/ note/);
+    expect(complete).toBeDisabled();
+    await user.type(reason, 'No');
+    expect(complete).toBeDisabled();
+    expect(screen.getByText('Enter at least 3 characters.')).toBeInTheDocument();
+    await user.type(reason, ' stock count');
+    expect(complete).toBeEnabled();
+    await user.click(complete);
+
+    await waitFor(() => expect(m.count('POST /api/v1/pos/sales')).toBe(1));
+    expect(bodyOf(m, 'POST /api/v1/pos/sales').note).toBe('No stock count');
+  });
+
   it('asks the server again when a quantity changes, and never adds up money itself', async () => {
     const user = userEvent.setup();
     const m = setup();

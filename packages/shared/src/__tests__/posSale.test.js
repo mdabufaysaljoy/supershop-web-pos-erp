@@ -172,6 +172,18 @@ describe('what the till may send', () => {
     });
   });
 
+  it('requires every sale note to explain itself in at least three characters', () => {
+    const base = {
+      branchId: '6acf9f65e6a82ebbbbef0583',
+      items: [{ variantId: '6acf9f65e6a82ebbbbef0584', qty: 1 }],
+      payments: [{ method: 'cash', amount: 100 }],
+    };
+    expect(schemas.sale.safeParse({ ...base, note: 'No' }).error.issues[0].path).toEqual(['note']);
+    expect(schemas.sale.parse({ ...base, note: 'Stock count pending' }).note).toBe(
+      'Stock count pending',
+    );
+  });
+
   it('reads an empty field as "not given" rather than refusing the sale', () => {
     const base = {
       branchId: '6acf9f65e6a82ebbbbef0583',

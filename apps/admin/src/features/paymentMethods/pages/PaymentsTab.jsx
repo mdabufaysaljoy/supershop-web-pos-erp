@@ -1,5 +1,5 @@
-import { PAYMENT_METHOD, PERMISSIONS } from '@supershop/shared';
-import { Globe, Store } from 'lucide-react';
+import { PERMISSIONS } from '@supershop/shared';
+import { CreditCard, Globe2, Store } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,113 +7,146 @@ import { usePaymentSettings } from '@/features/settings/hooks';
 import { useCan } from '@/lib/permissions';
 import { GatewayCard } from '../components/GatewayCard';
 import { MethodRow } from '../components/MethodRow';
-import { NewMethodCard } from '../components/NewMethodCard';
+import { PosMethodForm } from '../components/PosMethodForm';
 import { usePaymentMethods, useReorderMethods } from '../hooks';
 
-/**
- * Settings → Payments (P4.2), arranged by WHERE the money is taken rather than as one list: a
- * cashier's question is "what can I take at the counter", and a shop's is "what can a customer
- * pay with online". A method's TYPE decides where it can appear —
- *   cash: the counter only · card gateway and cash on delivery: online only ·
- *   bank transfer (offline) and wallets (MFS): both —
- * so a method that works in both places is listed in both, marked as such.
- */
-const WHERE = {
-  pos: { types: PAYMENT_METHOD.POS_TYPES, icon: Store },
-  online: { types: PAYMENT_METHOD.ONLINE_TYPES, icon: Globe },
+const CHANNEL = {
+  pos: { icon: Store },
+  online: { icon: Globe2 },
 };
 
+/** Settings → Payments: two independent workflows for the counter and online checkout. */
 export function PaymentsTab() {
   const { t } = useTranslation();
   const canEdit = useCan()(PERMISSIONS.SETTINGS_PAYMENTS);
   const methods = usePaymentMethods();
   const settings = usePaymentSettings();
   const reorder = useReorderMethods();
+  const all = methods.data ?? [];
+  const inChannel = (channel) => all.filter((method) => method.channels?.includes(channel));
 
-  /** Reordering is over the whole list; a section moves a method past its neighbour in it. */
-  const move = (id, delta) => {
-    const ids = (methods.data ?? []).map((m) => m.id);
-    const from = ids.indexOf(id);
-    const to = from + delta;
-    if (from < 0 || to < 0 || to >= ids.length) return;
-    ids.splice(to, 0, ...ids.splice(from, 1));
+  /** Swap neighbours inside one channel while still sending the API's complete ordered list. */
+  const move = (channel, id, delta) => {
+    const visible = inChannel(channel);
+    const from = visible.findIndex((method) => method.id === id);
+    const target = visible[from + delta];
+    if (from < 0 || !target) return;
+    const ids = all.map((method) => method.id);
+    const a = ids.indexOf(id);
+    const b = ids.indexOf(target.id);
+    [ids[a], ids[b]] = [ids[b], ids[a]];
     reorder.mutate(ids);
   };
 
-  const all = methods.data ?? [];
-  const section = (where) => all.filter((m) => WHERE[where].types.includes(m.type));
+  const posMethods = inChannel('pos');
+  const onlineMethods = inChannel('online');
 
   return (
-    <div className="grid gap-6">
-      <p className="text-sm text-muted-foreground">{t('payments.intro')}</p>
+    <div className="mx-auto grid w-full max-w-6xl gap-6">
+      <div className="grid gap-4 md:grid-cols-2">
+        <ChannelSummary
+          channel="pos"
+          count={posMethods.length}
+          enabled={posMethods.filter((method) => method.enabled).length}
+        />
+        <ChannelSummary
+          channel="online"
+          count={onlineMethods.length}
+          enabled={onlineMethods.filter((method) => method.enabled).length}
+        />
+      </div>
 
-      <ChannelCard
-        where="pos"
-        methods={section('pos')}
-        all={all}
-        canEdit={canEdit}
-        loading={methods.isPending}
-        onMove={move}
-      />
-
-      <ChannelCard
-        where="online"
-        methods={section('online')}
-        all={all}
-        canEdit={canEdit}
-        loading={methods.isPending}
-        onMove={move}
-      >
-        <GatewayCard settings={settings.data} canEdit={canEdit} />
+      <ChannelCard channel="pos" count={posMethods.length}>
+        <PosMethodForm canEdit={canEdit} />
+        <MethodList
+          channel="pos"
+          methods={posMethods}
+          canEdit={canEdit}
+          loading={methods.isPending}
+          onMove={move}
+        />
       </ChannelCard>
 
-      <NewMethodCard canEdit={canEdit} />
+      <ChannelCard channel="online" count={onlineMethods.length}>
+        <div className="rounded-xl border bg-muted/20 p-4">
+          <div className="mb-3 flex items-start gap-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+              <CreditCard className="size-4" aria-hidden />
+            </span>
+            <div className="grid gap-1">
+              <h3 className="font-semibold">{t('payments.online.methodsTitle')}</h3>
+              <p className="text-sm text-muted-foreground">{t('payments.online.methodsHint')}</p>
+            </div>
+          </div>
+          <MethodList
+            channel="online"
+            methods={onlineMethods}
+            canEdit={canEdit}
+            loading={methods.isPending}
+            onMove={move}
+          />
+        </div>
+        <GatewayCard settings={settings.data} canEdit={canEdit} />
+      </ChannelCard>
     </div>
   );
 }
 
-/** One place the shop takes money: the methods that work there, in the order customers see them. */
-function ChannelCard({ where, methods, all, canEdit, loading, onMove, children }) {
+function ChannelSummary({ channel, count, enabled }) {
   const { t } = useTranslation();
-  const Icon = WHERE[where].icon;
-  const other = where === 'pos' ? 'online' : 'pos';
+  const Icon = CHANNEL[channel].icon;
+  return (
+    <div className="flex items-center gap-4 rounded-xl border bg-card p-4 shadow-sm">
+      <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+        <Icon className="size-5" aria-hidden />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold">{t(`payments.${channel}.summaryTitle`)}</p>
+        <p className="text-sm text-muted-foreground">{t('payments.summary', { enabled, count })}</p>
+      </div>
+      <Badge tone={enabled ? 'ok' : 'warn'}>{enabled}</Badge>
+    </div>
+  );
+}
 
+function ChannelCard({ channel, count, children }) {
+  const { t } = useTranslation();
+  const Icon = CHANNEL[channel].icon;
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>
-          <h2 className="flex items-center gap-2">
-            <Icon className="size-4 text-primary" aria-hidden />
-            {t(`payments.where.${where}.title`)}
-            <Badge tone="muted">{methods.length}</Badge>
+      <CardHeader className="border-b pb-5">
+        <CardTitle className="flex items-center justify-between gap-3">
+          <h2 className="flex items-center gap-2 text-lg">
+            <Icon className="size-5 text-primary" aria-hidden />
+            {t(`payments.${channel}.title`)}
           </h2>
+          <Badge tone="muted">{count}</Badge>
         </CardTitle>
-        <CardDescription>{t(`payments.where.${where}.description`)}</CardDescription>
+        <CardDescription>{t(`payments.${channel}.description`)}</CardDescription>
       </CardHeader>
-      <CardContent className="grid gap-4">
-        {loading && <p className="text-sm text-muted-foreground">{t('common.loading')}</p>}
-        {!loading && methods.length === 0 && (
-          <p className="text-sm text-muted-foreground">{t(`payments.where.${where}.empty`)}</p>
-        )}
-        <ul className="grid gap-3">
-          {methods.map((method) => (
-            <MethodRow
-              key={method.id}
-              method={method}
-              canEdit={canEdit}
-              first={all.indexOf(method) === 0}
-              last={all.indexOf(method) === all.length - 1}
-              onMove={onMove}
-              note={
-                WHERE[other].types.includes(method.type)
-                  ? t(`payments.where.${other}.alsoHere`)
-                  : null
-              }
-            />
-          ))}
-        </ul>
-        {children}
-      </CardContent>
+      <CardContent className="grid gap-5">{children}</CardContent>
     </Card>
+  );
+}
+
+function MethodList({ channel, methods, canEdit, loading, onMove }) {
+  const { t } = useTranslation();
+  if (loading) return <p className="text-sm text-muted-foreground">{t('common.loading')}</p>;
+  if (!methods.length)
+    return <p className="text-sm text-muted-foreground">{t(`payments.${channel}.empty`)}</p>;
+  return (
+    <ul className="grid gap-3">
+      {methods.map((method, index) => (
+        <MethodRow
+          key={method.id}
+          method={method}
+          channel={channel}
+          canEdit={canEdit}
+          first={index === 0}
+          last={index === methods.length - 1}
+          onMove={(id, delta) => onMove(channel, id, delta)}
+        />
+      ))}
+    </ul>
   );
 }

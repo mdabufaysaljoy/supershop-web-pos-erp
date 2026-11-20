@@ -6,12 +6,9 @@ import * as repo from './paymentMethod.repo.js';
 
 /**
  * Payment methods (P4.2). The checkout list is DATA: a shop enables, renames, reorders, prices or
- * adds methods without a deploy. Only `type` carries behaviour, and there are four (gateway, cash
- * on delivery, offline, and cash at the counter — P6.1); anything else a shop invents is an
- * offline method with its own instructions.
- *
- * Type also decides WHERE a method may be used: a website cannot take cash from a hand, and a
- * till cannot send a customer to a payment page.
+ * adds methods without a deploy. `type` carries payment behaviour while `channels` explicitly
+ * limits the sales surface. Custom methods are POS-only; online checkout offers the configured
+ * built-ins without exposing a manual POS method to customers.
  */
 const LOCALIZED = ['label', 'instructions'];
 
@@ -23,6 +20,7 @@ const BUILT_INS = [
     label: 'Cash',
     instructions: '',
     position: 0,
+    channels: ['pos'],
     builtIn: true,
     enabled: true,
   },
@@ -32,6 +30,7 @@ const BUILT_INS = [
     label: 'Cash payment on delivery',
     instructions: 'Pay the courier when your order arrives.',
     position: 1,
+    channels: ['online'],
     builtIn: true,
     enabled: true,
   },
@@ -41,6 +40,7 @@ const BUILT_INS = [
     label: 'Card, Mada or Apple Pay',
     instructions: 'You will be taken to a secure payment page.',
     position: 2,
+    channels: ['online'],
     builtIn: true,
     // A gateway method stays off until its keys are in Settings → Payments (P4.1).
     enabled: false,
@@ -68,10 +68,21 @@ export async function seedPaymentMethods() {
   return missing.map((m) => m.key);
 }
 
+/**
+ * Legacy documents predate explicit channels. Built-ins retain their physical behaviour; custom
+ * methods fall back to POS-only so an old manual method is never unexpectedly offered online.
+ */
+const channelsFor = (method) => {
+  if (Array.isArray(method.channels) && method.channels.length) return method.channels;
+  if (!method.builtIn) return ['pos'];
+  return method.type === 'cash' ? ['pos'] : ['online'];
+};
+
 export const toAdminDto = (m) => ({
   id: String(m._id),
   key: m.key,
   type: m.type,
+  channels: channelsFor(m),
   label: m.label,
   instructions: m.instructions,
   enabled: m.enabled,
@@ -113,6 +124,7 @@ export async function availableMethods({
   const methods = await repo.listEnabled();
   const allowed = channel === 'pos' ? PAYMENT_METHOD.POS_TYPES : PAYMENT_METHOD.ONLINE_TYPES;
   return methods
+    .filter((m) => channelsFor(m).includes(channel))
     .filter((m) => allowed.includes(m.type))
     .filter((m) => (m.type === 'gateway' ? isGatewayReady() : true))
     .filter((m) => total == null || m.minTotal == null || total >= m.minTotal)
@@ -134,6 +146,7 @@ export async function resolveForCheckout(
   const allowed = channel === 'pos' ? PAYMENT_METHOD.POS_TYPES : PAYMENT_METHOD.ONLINE_TYPES;
   const usable =
     method?.enabled &&
+    channelsFor(method).includes(channel) &&
     allowed.includes(method.type) &&
     (method.type !== 'gateway' || isGatewayReady()) &&
     (method.minTotal == null || total >= method.minTotal) &&
@@ -166,6 +179,7 @@ export async function createMethod(input, ctx = {}) {
   const created = await repo.insert({
     key: input.key,
     type: input.type ?? 'offline',
+    channels: ['pos'],
     label: { [SOURCE_LANGUAGE]: input.label },
     instructions: { [SOURCE_LANGUAGE]: input.instructions ?? '' },
     enabled: input.enabled ?? true,

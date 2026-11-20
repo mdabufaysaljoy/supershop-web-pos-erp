@@ -5,14 +5,19 @@ import { localized, LocalizedString } from '../i18n/index.js';
 const localizedField = () => ({ type: LocalizedString, default: () => ({}) });
 
 /**
- * A payment method the shop offers (P4.2). Admin data, not code: the two built-in keys are seeded
- * and can be renamed, priced or switched off, and a shop may add its own offline methods.
+ * A payment method the shop offers (P4.2). Admin data, not code: built-in keys are seeded and can
+ * be renamed, priced or switched off, and a shop may add its own POS methods.
  * `key` is what orders snapshot, so it never changes once created.
  */
 const paymentMethodSchema = new mongoose.Schema(
   {
     key: { type: String, required: true, unique: true },
     type: { type: String, required: true, enum: PAYMENT_METHOD.TYPES },
+    /** Explicit sales surfaces. Missing legacy values are resolved safely by the service. */
+    channels: {
+      type: [{ type: String, enum: PAYMENT_METHOD.CHANNELS }],
+      default: undefined,
+    },
     /** Shown to the customer (English source, Arabic generated). */
     label: localizedField(),
     /** How to pay, for offline methods: IBAN, counter opening hours… */
@@ -33,6 +38,7 @@ const paymentMethodSchema = new mongoose.Schema(
   { collection: 'payment_methods', timestamps: true },
 );
 paymentMethodSchema.index({ position: 1 });
+paymentMethodSchema.index({ channels: 1, enabled: 1, position: 1 });
 paymentMethodSchema.plugin(localized, { fields: ['label', 'instructions'] });
 
 export const PaymentMethodModel =

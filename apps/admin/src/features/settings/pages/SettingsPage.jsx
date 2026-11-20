@@ -1,4 +1,4 @@
-import { PERMISSIONS } from '@supershop/shared';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { PageHeader } from '@/pages/PageHeader';
@@ -7,47 +7,32 @@ import { PaymentsTab } from '@/features/paymentMethods/pages/PaymentsTab';
 import { PrintingTab } from '@/features/printing/pages/PrintingTab';
 import { LoyaltyTab } from '@/features/loyalty/pages/LoyaltyTab';
 import { LanguagesTab } from './LanguagesTab';
-import { StoreDetailsTab } from './StoreDetailsTab';
 
-/**
- * Settings with tabs (?tab=). Each tab maps to a settings group; more tabs (general, tax, checkout,
- * payments, printing…) are added by their feature tasks.
- */
+/** Settings tabs are addressable through ?tab=. Unknown and retired tabs open Payments. */
 const TABS = [
-  {
-    id: 'store',
-    label: 'settings.tabs.store',
-    perm: PERMISSIONS.SETTINGS_VIEW,
-    Component: StoreDetailsTab,
-  },
   {
     id: 'payments',
     label: 'settings.tabs.payments',
-    perm: PERMISSIONS.SETTINGS_VIEW,
     Component: PaymentsTab,
   },
   {
     id: 'loyalty',
     label: 'settings.tabs.loyalty',
-    perm: PERMISSIONS.SETTINGS_VIEW,
     Component: LoyaltyTab,
   },
   {
     id: 'printing',
     label: 'settings.tabs.printing',
-    perm: PERMISSIONS.SETTINGS_VIEW,
     Component: PrintingTab,
   },
   {
     id: 'notifications',
     label: 'settings.tabs.notifications',
-    perm: PERMISSIONS.SETTINGS_VIEW,
     Component: NotificationsTab,
   },
   {
     id: 'languages',
     label: 'settings.tabs.languages',
-    perm: PERMISSIONS.SETTINGS_VIEW,
     Component: LanguagesTab,
   },
 ];
@@ -55,7 +40,11 @@ const TABS = [
 export function SettingsPage() {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
-  const active = TABS.find((tab) => tab.id === params.get('tab')) ?? TABS[0];
+  const requested = params.get('tab');
+  const active = TABS.find((tab) => tab.id === requested) ?? TABS[0];
+  useEffect(() => {
+    if (requested !== active.id) setParams({ tab: active.id }, { replace: true });
+  }, [active.id, requested, setParams]);
   const { Component } = active;
   return (
     <div className="grid gap-6">

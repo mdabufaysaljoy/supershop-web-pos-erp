@@ -727,7 +727,6 @@
     "description": "Store-wide configuration. Changes are saved immediately and recorded in the audit log.",
     "readOnly": "You can view these settings but not change them.",
     "tabs": {
-      "store": "Store details",
       "languages": "Languages",
       "loyalty": "Loyalty & Rewards",
       "payments": "Payments",
@@ -753,51 +752,6 @@
       "minPointsHint": "Minimum balance required to redeem points.",
       "expiryDaysLabel": "Points expiry (Days)",
       "expiryDaysHint": "Days until earned points expire (0 = never expire)."
-    },
-    "store": {
-      "identity": {
-        "title": "Store identity",
-        "description": "The name on receipts, invoices and the storefront, and the figures they are written with.",
-        "name": "Store name",
-        "nameHint": "Shown in the storefront, on receipts and above the menu here.",
-        "vatNumber": "VAT registration number",
-        "vatNumberHint": "Printed on tax invoices and in the ZATCA QR. Leave empty if the shop is not registered.",
-        "currency": "Currency",
-        "timeZone": "Time zone"
-      },
-      "contact": {
-        "title": "Contact and address",
-        "description": "How a customer reaches the shop. Shown in the storefront footer and on invoices.",
-        "phone": "Phone",
-        "whatsapp": "WhatsApp",
-        "email": "Email",
-        "address": "Address",
-        "nationalAddress": "National address",
-        "nationalAddressHint": "The Saudi short code, e.g. RRRD2929."
-      },
-      "colours": {
-        "title": "Brand colours",
-        "description": "The two colours the storefront and this admin are painted with.",
-        "primary": "Primary",
-        "primaryForeground": "Text on primary",
-        "secondary": "Secondary",
-        "secondaryForeground": "Text on secondary",
-        "radius": "Corner rounding",
-        "font": "Font",
-        "preview": "Colour preview",
-        "radii": {
-          "none": "Square",
-          "sm": "Slight",
-          "md": "Medium",
-          "lg": "Large",
-          "full": "Pill"
-        },
-        "fonts": {
-          "bundled": "Bundled (Latin + Arabic)",
-          "system": "The device's own"
-        },
-        "pick": "Pick {{colour}}"
-      }
     }
   },
   "languages": {
@@ -1581,15 +1535,34 @@
     }
   },
   "payments": {
+    "summary": "{{enabled}} of {{count}} available",
+    "pos": {
+      "title": "Point of sale methods",
+      "summaryTitle": "At the counter",
+      "description": "The payment buttons cashiers can choose when completing a POS sale. Add or remove your own methods by name.",
+      "empty": "No POS methods yet. Add the first method above.",
+      "addLabel": "Add a POS payment method",
+      "addHint": "Only the name is required. It becomes a payment button on the till.",
+      "addPlaceholder": "For example: Mada terminal, STC Pay or Gift voucher",
+      "addAction": "Add to POS"
+    },
+    "online": {
+      "title": "Online checkout methods",
+      "summaryTitle": "Online checkout",
+      "description": "Choose which configured methods customers can select at checkout, then set their instructions, fees and limits.",
+      "empty": "No online methods are configured.",
+      "methodsTitle": "Methods customers can select",
+      "methodsHint": "Turn each method on or off. Edit a method only when you need custom checkout instructions, fees or order limits."
+    },
     "methods": {
-      "title": "Payment methods",
-      "description": "What customers can pay with, in the order they see. Changes are live at once.",
-      "empty": "No payment methods yet.",
-      "enabled": "Offer it",
+      "enabled": {
+        "pos": "Available at POS",
+        "online": "Offer online"
+      },
       "edit": "Edit",
       "close": "Close",
       "builtIn": "Built in",
-      "label": "Name customers see",
+      "label": "Method name",
       "labelHelp": "English only — Arabic is generated automatically.",
       "arabicLabel": "Arabic (automatic)",
       "instructions": "How to pay",
@@ -1603,34 +1576,33 @@
       "limitsHelp": "Leave empty for no limit.",
       "moveUp": "Move up",
       "moveDown": "Move down",
-      "key": "Key",
-      "keyHelp": "Used in orders and reports; cannot be changed later.",
-      "addTitle": "Add your own method",
-      "addDescription": "For money you collect yourself: bank transfer, pay at the branch, a wallet you settle by hand.",
-      "add": "Add method",
       "created": "Payment method added.",
       "saved": "Payment method saved.",
       "deleted": "Payment method deleted.",
+      "removeNamed": "Remove {{name}}",
       "confirmDelete": "Delete “{{name}}”? Orders already placed keep their copy.",
-      "type": "Method type",
-      "typeHelp": "Choose MFS (Mobile Financial Services) or offline / manual collection.",
+      "channels": {
+        "pos": "POS only",
+        "online": "Online only"
+      },
       "types": {
         "gateway": "Online payment",
         "cod": "Cash on delivery",
         "offline": "Collected by you",
         "cash": "Cash at counter",
-        "mfs": "MFS / Mobile Wallet"
-      },
-      "presets": {
-        "title": "Quick MFS presets",
-        "hint": "Click a preset to quickly fill details for common mobile financial services"
+        "mfs": "Mobile wallet"
       }
     },
     "gateway": {
-      "title": "Online payment gateway",
-      "description": "The service behind the card method. Keys are stored encrypted and never shown again.",
+      "title": "Card gateway configuration",
+      "description": "Connect the provider behind card, Mada and Apple Pay. Credentials are encrypted and never shown again.",
+      "ready": "Ready",
+      "notReady": "Setup incomplete",
+      "chooseProvider": "Choose the provider",
+      "addCredentials": "Add credentials",
+      "chooseFirst": "Choose a provider first. Its required credentials will appear here.",
       "provider": "Provider",
-      "providerHelp": "Switching provider needs new keys; the card method stays off until they work.",
+      "providerHelp": "Switching provider requires that provider's own credentials.",
       "providers": {
         "none": "None — no online payments",
         "moyasar": "Moyasar",
@@ -1641,22 +1613,9 @@
       "stored": "Stored: {{masked}}",
       "notSet": "Not set yet.",
       "enterNew": "Paste a new key",
+      "saveCredentials": "Save credentials",
+      "activationHint": "After the credentials are ready, turn on the card method above to offer it at checkout.",
       "publishableKeyWarning": "This looks like a publishable key (starts with 'pk_'). Online payments require an API Secret Key (starts with 'sk_')."
-    },
-    "intro": "Where the shop takes money decides what it can take: a till has a drawer, a website has a gateway. A method that works in both places is listed in both.",
-    "where": {
-      "pos": {
-        "title": "At the counter (POS)",
-        "description": "What a cashier may take on the POS screen: cash from the drawer, a wallet transfer, or a bank transfer the shop confirms by hand.",
-        "empty": "Nothing can be taken at the counter yet. Add a method of type Cash, Wallet (MFS) or Offline below.",
-        "alsoHere": "Also at the counter"
-      },
-      "online": {
-        "title": "Online store",
-        "description": "What a customer may pay with at checkout: a card through the gateway, cash on delivery, a wallet, or a bank transfer.",
-        "empty": "Nothing can be paid online yet. Add a method of type Card, Cash on delivery, Wallet (MFS) or Offline below.",
-        "alsoHere": "Also online"
-      }
     }
   },
   "orders": {

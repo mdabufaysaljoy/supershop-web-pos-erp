@@ -6,7 +6,7 @@ import { percentOf } from '../money.js';
 
 /**
  * Payment methods the shop offers (P4.2). Admin-managed data, not code: a shop can switch cash
- * off, rename "card", reorder the list or add its own ("bank transfer", "pay at the branch")
+ * off, rename "card", reorder the list or add its own POS method ("voucher", "second terminal")
  * without a deploy. Labels and instructions are English source, auto-translated (§5.7).
  */
 export const PAYMENT_METHOD = Object.freeze({
@@ -19,6 +19,7 @@ export const PAYMENT_METHOD = Object.freeze({
    *  - `mfs`      mobile financial services / digital wallet (bKash, Nagad, STC Pay, Urpay)
    */
   TYPES: Object.freeze(['gateway', 'cod', 'offline', 'cash', 'mfs']),
+  CHANNELS: Object.freeze(['pos', 'online']),
   /** What may be chosen where: a website cannot take cash, a counter cannot use a payment page. */
   ONLINE_TYPES: Object.freeze(['gateway', 'cod', 'offline', 'mfs']),
   POS_TYPES: Object.freeze(['cash', 'offline', 'mfs']),

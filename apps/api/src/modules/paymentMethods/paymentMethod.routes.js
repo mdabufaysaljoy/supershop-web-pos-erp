@@ -8,7 +8,7 @@ import * as c from './paymentMethod.controller.js';
  * Mounted at `/api/v1/payment-methods`.
  *  GET    /public    PUBLIC — what the checkout may offer, in one language
  *  GET    /          settings.payments
- *  POST   /          settings.payments — custom (offline) methods only
+ *  POST   /          settings.payments — custom POS methods only
  *  PATCH  /:id       settings.payments — label, instructions, fee, limits, on/off
  *  DELETE /:id       settings.payments — custom methods only; built-ins are switched off instead
  *  POST   /reorder   settings.payments — the whole list, in the new order

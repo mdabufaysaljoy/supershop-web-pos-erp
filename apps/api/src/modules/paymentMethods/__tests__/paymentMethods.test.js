@@ -54,9 +54,30 @@ beforeEach(async () => {
 describe('the shop’s list', () => {
   it('starts with cash at the counter, cash on delivery, and the gateway awaiting its keys', async () => {
     expect(await methodsOf()).toMatchObject([
-      { key: 'cash', type: 'cash', enabled: true, builtIn: true, position: 0 },
-      { key: 'cod', type: 'cod', enabled: true, builtIn: true, position: 1 },
-      { key: 'card', type: 'gateway', enabled: false, builtIn: true, position: 2 },
+      {
+        key: 'cash',
+        type: 'cash',
+        channels: ['pos'],
+        enabled: true,
+        builtIn: true,
+        position: 0,
+      },
+      {
+        key: 'cod',
+        type: 'cod',
+        channels: ['online'],
+        enabled: true,
+        builtIn: true,
+        position: 1,
+      },
+      {
+        key: 'card',
+        type: 'gateway',
+        channels: ['online'],
+        enabled: false,
+        builtIn: true,
+        position: 2,
+      },
     ]);
     // Cash is for the counter (P6.1): a website cannot take it from a hand.
     expect((await publicList()).map((m) => m.key)).toEqual(['cod']);
@@ -112,10 +133,16 @@ describe('custom methods', () => {
     fee: { fixed: 0, bps: 0 },
   };
 
-  it('adds one, puts it last and offers it to customers', async () => {
+  it('adds a custom method to POS only and puts it last', async () => {
     const created = await ok(await root.post(BASE, bankTransfer), 201);
-    expect(created).toMatchObject({ key: 'bank-transfer', type: 'offline', builtIn: false });
-    expect((await publicList()).map((m) => m.key)).toEqual(['cod', 'bank-transfer']);
+    expect(created).toMatchObject({
+      key: 'bank-transfer',
+      type: 'offline',
+      channels: ['pos'],
+      builtIn: false,
+    });
+    expect((await publicList()).map((m) => m.key)).toEqual(['cod']);
+    expect((await publicList('?channel=pos')).map((m) => m.key)).toEqual(['cash', 'bank-transfer']);
   });
 
   it('refuses a duplicate key and a built-in key', async () => {
@@ -130,7 +157,7 @@ describe('custom methods', () => {
     expect(await byKey('bank-transfer')).toBeUndefined();
   });
 
-  it('adds an MFS payment method and offers it at POS and online', async () => {
+  it('keeps a custom wallet at POS and out of online checkout', async () => {
     const mfs = {
       key: 'bkash',
       type: 'mfs',
@@ -138,15 +165,20 @@ describe('custom methods', () => {
       instructions: 'Pay to merchant wallet 01700000000',
     };
     const created = await ok(await root.post(BASE, mfs), 201);
-    expect(created).toMatchObject({ key: 'bkash', type: 'mfs', builtIn: false });
+    expect(created).toMatchObject({
+      key: 'bkash',
+      type: 'mfs',
+      channels: ['pos'],
+      builtIn: false,
+    });
 
     // Available for POS sales
     const posMethods = await publicList('?channel=pos');
     expect(posMethods.map((m) => m.key)).toContain('bkash');
 
-    // Also available for online checkout
+    // Custom counter methods never leak into online checkout.
     const onlineMethods = await publicList('?channel=online');
-    expect(onlineMethods.map((m) => m.key)).toContain('bkash');
+    expect(onlineMethods.map((m) => m.key)).not.toContain('bkash');
   });
 });
 
@@ -161,7 +193,7 @@ describe('ordering', () => {
       await root.post(`${BASE}/reorder`, { ids: [extra.id, card.id, cod.id, cash.id] }),
     );
     expect(reordered.map((m) => m.key)).toEqual(['at-branch', 'card', 'cod', 'cash']);
-    expect((await publicList()).map((m) => m.key)).toEqual(['at-branch', 'cod']);
+    expect((await publicList()).map((m) => m.key)).toEqual(['cod']);
   });
 
   it('refuses a partial or unknown list', async () => {
@@ -259,12 +291,12 @@ describe('at checkout', () => {
     expect((await place('cod')).status).toBe(201);
   });
 
-  it('lets a customer pay with a method the shop invented', async () => {
+  it('refuses a POS-only custom method at online checkout', async () => {
     await ok(await root.post(BASE, { key: 'bank-transfer', label: 'Bank transfer' }), 201);
     const place = await shopper();
-    const order = await ok(await place('bank-transfer'), 201);
-    expect(order.payment).toMatchObject({ method: 'bank-transfer', type: 'offline', fee: 0 });
-    expect(order.payment.redirectUrl).toBeUndefined();
+    const response = await place('bank-transfer');
+    expect(response.status).toBe(400);
+    expect(response.body.error.details[0].path).toBe('paymentMethod');
   });
 });
 

@@ -7,6 +7,12 @@ import { useAuthStore } from '@/features/auth/store';
 import { SettingsPage } from '@/features/settings/pages/SettingsPage';
 import { json, mockFetch } from '@/test/fetchMock';
 
+const mockListPrinters = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/printConnector', () => ({
+  listPrinters: mockListPrinters,
+  PRINT_CONNECTOR_ERROR: { CLIENT_BLOCKED: 'CLIENT_BLOCKED' },
+}));
+
 /**
  * P6.4 — Settings → Printing: the print agent (QZ Tray or NanoPrint), printer profiles, and the
  * receipt & label template editors.
@@ -134,7 +140,10 @@ function setup(permissions = ['settings.view', 'settings.printing'], extraRoutes
   return m;
 }
 
-beforeEach(() => vi.useRealTimers());
+beforeEach(() => {
+  vi.useRealTimers();
+  mockListPrinters.mockReset().mockResolvedValue(['EPSON TM-T20']);
+});
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Settings → Printing (P6.4)', () => {
@@ -193,6 +202,28 @@ describe('Settings → Printing (P6.4)', () => {
     // The receipt and label editors are untouched by the choice of agent.
     expect(screen.getByText('Receipt template')).toBeInTheDocument();
     expect(screen.getByText('Barcode label template')).toBeInTheDocument();
+  });
+
+  it('replaces a remembered local denial with exact recovery steps and a retry', async () => {
+    const user = userEvent.setup();
+    const blocked = new Error('The local print connection was blocked.');
+    blocked.code = 'CLIENT_BLOCKED';
+    mockListPrinters.mockRejectedValueOnce(blocked).mockResolvedValueOnce(['EPSON TM-T20']);
+    setup();
+    await screen.findByText('Front till');
+
+    await user.click(screen.getByRole('button', { name: 'Find printers on this machine' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This site was blocked from the local print agent',
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent('Advanced → Site Manager');
+    expect(screen.queryByText('Connection blocked by client')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Retry connection' }));
+    await waitFor(() => expect(mockListPrinters).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText(/1 printer found/)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('adds a printer profile', async () => {

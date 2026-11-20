@@ -1,4 +1,5 @@
 import { FormField, PlainTextArea, PlainTextInput } from '@supershop/ui';
+import { RefreshCw, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
@@ -7,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Checkbox, Select } from '@/features/settings/components/controls';
 import { useSaveSettings } from '@/features/settings/hooks';
 import { PRINTING } from '@supershop/shared';
-import { listPrinters } from '@/lib/printConnector';
+import { listPrinters, PRINT_CONNECTOR_ERROR } from '@/lib/printConnector';
 
 /**
  * Settings → Printing, step 1: which local print agent this shop uses (QZ Tray or NanoPrint),
@@ -54,12 +55,19 @@ export function ConnectorSetupCard({
       setQzState({
         checking: false,
         printers: [],
-        error:
-          err?.message ||
-          t(isQz ? 'printing.qz.unreachable' : 'printing.connector.nanoprintUnreachable'),
+        error: {
+          code: err?.code,
+          message:
+            err?.code === PRINT_CONNECTOR_ERROR.CLIENT_BLOCKED
+              ? null
+              : err?.message ||
+                t(isQz ? 'printing.qz.unreachable' : 'printing.connector.nanoprintUnreachable'),
+        },
       });
     }
   };
+
+  const connectionBlocked = qzState.error?.code === PRINT_CONNECTOR_ERROR.CLIENT_BLOCKED;
 
   return (
     <Card>
@@ -219,7 +227,8 @@ export function ConnectorSetupCard({
             disabled={qzState.checking}
             onClick={handleDetectPrinters}
           >
-            {t('printing.qz.detectPrinters')}
+            {connectionBlocked && <RefreshCw aria-hidden="true" />}
+            {t(connectionBlocked ? 'printing.connector.retry' : 'printing.qz.detectPrinters')}
           </Button>
           {qzState.printers.length > 0 && (
             <span className="text-sm text-muted-foreground">
@@ -229,8 +238,42 @@ export function ConnectorSetupCard({
               </span>
             </span>
           )}
-          {qzState.error && <span className="text-sm text-destructive">{qzState.error}</span>}
+          {qzState.error?.message && (
+            <span className="text-sm text-destructive">{qzState.error.message}</span>
+          )}
         </div>
+        {connectionBlocked && (
+          <div
+            role="alert"
+            className="grid gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm"
+          >
+            <div className="flex items-start gap-3">
+              <ShieldAlert
+                aria-hidden="true"
+                className="mt-0.5 size-5 shrink-0 text-amber-700 dark:text-amber-400"
+              />
+              <div className="grid gap-1">
+                <p className="font-semibold text-foreground">
+                  {t('printing.connector.blockedTitle')}
+                </p>
+                <p className="text-muted-foreground">
+                  {t('printing.connector.blockedDescription')}
+                </p>
+              </div>
+            </div>
+            <ol className="ms-8 list-decimal space-y-1 text-muted-foreground">
+              <li>
+                {t(
+                  isQz
+                    ? 'printing.connector.blockedStepQz'
+                    : 'printing.connector.blockedStepNanoprint',
+                )}
+              </li>
+              <li>{t('printing.connector.blockedStepBrowser')}</li>
+              <li>{t('printing.connector.blockedStepRetry')}</li>
+            </ol>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

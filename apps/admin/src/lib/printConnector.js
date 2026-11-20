@@ -20,6 +20,25 @@ let connecting = null;
 /** The engine the loaded client was wired for, so a change in Settings takes effect. */
 let wiredFor = null;
 
+export const PRINT_CONNECTOR_ERROR = Object.freeze({
+  CLIENT_BLOCKED: 'CLIENT_BLOCKED',
+});
+
+function normalizeConnectionError(error) {
+  const message = error instanceof Error ? error.message : String(error ?? '');
+  if (
+    /connection blocked by client|blocked by client|local network.*(?:blocked|denied)/i.test(
+      message,
+    )
+  ) {
+    const normalized = new Error('The local print connection was blocked.');
+    normalized.code = PRINT_CONNECTOR_ERROR.CLIENT_BLOCKED;
+    normalized.cause = error;
+    return normalized;
+  }
+  return error;
+}
+
 /** Which agent this shop prints through, and what to call it in NanoPrint's prompt. */
 async function engineStatus() {
   const status = await apiData('/api/v1/printing/status');
@@ -79,9 +98,14 @@ async function load() {
 export async function connect() {
   const agent = await load();
   if (agent.websocket.isActive()) return agent;
-  connecting ??= agent.websocket.connect({ retries: 1, delay: 1 }).finally(() => {
-    connecting = null;
-  });
+  connecting ??= agent.websocket
+    .connect({ retries: 1, delay: 1 })
+    .catch((error) => {
+      throw normalizeConnectionError(error);
+    })
+    .finally(() => {
+      connecting = null;
+    });
   await connecting;
   return agent;
 }

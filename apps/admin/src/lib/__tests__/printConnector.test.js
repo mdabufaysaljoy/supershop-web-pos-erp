@@ -172,3 +172,22 @@ describe('switching agent in Settings', () => {
     expect(m.count(SIGN)).toBe(signsBefore);
   });
 });
+
+describe('recovering a blocked local connection', () => {
+  it('classifies the remembered client denial and allows a clean retry', async () => {
+    mockFetch({ [STATUS]: statusRoute('qz') });
+    client.websocket.connect
+      .mockRejectedValueOnce(new Error('Connection blocked by client'))
+      .mockImplementationOnce(async () => {
+        client.wiring.connected = true;
+      });
+
+    await expect(connector.listPrinters()).rejects.toMatchObject({
+      code: connector.PRINT_CONNECTOR_ERROR.CLIENT_BLOCKED,
+      message: 'The local print connection was blocked.',
+    });
+
+    await expect(connector.listPrinters()).resolves.toEqual(['EPSON TM-T20', 'Zebra ZD220']);
+    expect(client.websocket.connect).toHaveBeenCalledTimes(2);
+  });
+});

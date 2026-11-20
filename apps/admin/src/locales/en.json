@@ -2367,7 +2367,14 @@
       "engineHelpNanoprint": "NanoPrint needs no keys: install it on the counter machine and allow this site once when it asks. Receipts and labels print exactly the same.",
       "nanoprintDescription": "Connects the till in your browser to thermal receipt and label printers on that machine. NanoPrint asks the cashier to allow this site once, so there is nothing to set up here.",
       "nanoprintSetup": "Nothing to configure. Install NanoPrint on the counter machine, open it, and the first time this screen prints it will ask the cashier to allow this site — tick “remember” and it will not ask again.",
-      "nanoprintUnreachable": "Could not reach NanoPrint on this machine. Check that it is running, and that the site was allowed in its panel."
+      "nanoprintUnreachable": "Could not reach NanoPrint on this machine. Check that it is running, and that the site was allowed in its panel.",
+      "retry": "Retry connection",
+      "blockedTitle": "This site was blocked from the local print agent",
+      "blockedDescription": "The browser or print agent remembered a Deny choice. For security, the page cannot change that permission itself.",
+      "blockedStepQz": "Open QZ Tray from the menu bar or system tray, then open Advanced → Site Manager and remove this site from the blocked list.",
+      "blockedStepNanoprint": "Open NanoPrint and remove this site from its blocked list, or change the site permission to Allow.",
+      "blockedStepBrowser": "If the browser asks to access apps and services on this device or local network, choose Allow.",
+      "blockedStepRetry": "Return here, retry the connection, then choose Allow and Remember when the print agent asks."
     },
     "qz": {
       "title": "QZ Tray & tax details",

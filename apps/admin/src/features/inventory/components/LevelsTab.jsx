@@ -1,5 +1,6 @@
 import { PERMISSIONS as P } from '@supershop/shared';
 import { useBarcodeScanner } from '@supershop/ui';
+import { History as HistoryIcon, PackagePlus, SlidersHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Pagination } from '@/components/Pagination';
 import { SearchForm } from '@/components/SearchForm';
@@ -25,7 +26,7 @@ import { useLevels } from '../resource';
 const PAGE_SIZE = 50;
 
 /** Stock per item and branch: search (or scan), low-stock filter, row actions. */
-export function LevelsTab({ params, go, onAdjust, onThreshold, onHistory }) {
+export function LevelsTab({ params, go, onAdd, onAdjust, onHistory }) {
   const { t } = useTranslation();
   const can = useCan();
   const page = Math.max(1, Number(params.get('page')) || 1);
@@ -44,6 +45,7 @@ export function LevelsTab({ params, go, onAdjust, onThreshold, onHistory }) {
   const items = data?.data ?? [];
   const pages = Math.max(1, Math.ceil((data?.meta?.total ?? 0) / PAGE_SIZE));
   const canAdjust = can(P.INVENTORY_ADJUST);
+  const canReceive = can(P.INVENTORY_RECEIVE);
 
   return (
     <div className="grid gap-4">
@@ -108,43 +110,55 @@ export function LevelsTab({ params, go, onAdjust, onThreshold, onHistory }) {
                   {l.lastMovementAt ? fmt.dateTime(l.lastMovementAt) : '—'}
                 </TableCell>
                 <TableCell>
-                  <span className="flex gap-1">
+                  <span className="flex justify-end gap-1">
                     <Button
-                      size="sm"
+                      size="icon"
                       variant="ghost"
                       onClick={() => onHistory(l)}
                       aria-label={t('inventory.historyFor', {
                         sku: l.variant?.sku,
                         branch: l.branch?.code,
                       })}
+                      title={t('inventory.historyFor', {
+                        sku: l.variant?.sku,
+                        branch: l.branch?.code,
+                      })}
                     >
-                      {t('inventory.history')}
+                      <HistoryIcon className="size-4" aria-hidden />
                     </Button>
                     {canAdjust && (
-                      <>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => onAdjust(l)}
-                          aria-label={t('inventory.adjustFor', {
-                            sku: l.variant?.sku,
-                            branch: l.branch?.code,
-                          })}
-                        >
-                          {t('inventory.adjust')}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => onThreshold(l)}
-                          aria-label={t('inventory.thresholdFor', {
-                            sku: l.variant?.sku,
-                            branch: l.branch?.code,
-                          })}
-                        >
-                          {t('inventory.lowLevel')}
-                        </Button>
-                      </>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => onAdjust(l)}
+                        aria-label={t('inventory.adjustFor', {
+                          sku: l.variant?.sku,
+                          branch: l.branch?.code,
+                        })}
+                        title={t('inventory.adjustFor', {
+                          sku: l.variant?.sku,
+                          branch: l.branch?.code,
+                        })}
+                      >
+                        <SlidersHorizontal className="size-4" aria-hidden />
+                      </Button>
+                    )}
+                    {canReceive && (
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => onAdd(l)}
+                        aria-label={t('inventory.addFor', {
+                          sku: l.variant?.sku,
+                          branch: l.branch?.code,
+                        })}
+                        title={t('inventory.addFor', {
+                          sku: l.variant?.sku,
+                          branch: l.branch?.code,
+                        })}
+                      >
+                        <PackagePlus className="size-4" aria-hidden />
+                      </Button>
                     )}
                   </span>
                 </TableCell>

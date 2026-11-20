@@ -106,7 +106,23 @@ describe('Inventory page', () => {
     await screen.findByText('OX-RED');
     expect(screen.queryByRole('button', { name: 'Adjust' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Adjust OX-RED/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Add stock to OX-RED/ })).toBeNull();
     expect(screen.getByRole('button', { name: /^Movement history of OX-RED/ })).toBeInTheDocument();
+  });
+
+  it('uses icon-only row actions and replaces low-stock editing with Add stock', async () => {
+    setup();
+    const row = (await screen.findByText('OX-RED')).closest('tr');
+    expect(within(row).queryByText('History')).toBeNull();
+    expect(within(row).queryByText('Adjust')).toBeNull();
+    expect(within(row).queryByText('Low-stock level')).toBeNull();
+    expect(
+      within(row).getByRole('button', { name: 'Movement history of OX-RED in RUH' }),
+    ).toBeInTheDocument();
+    expect(within(row).getByRole('button', { name: 'Adjust OX-RED in RUH' })).toBeInTheDocument();
+    expect(
+      within(row).getByRole('button', { name: 'Add stock to OX-RED in RUH' }),
+    ).toBeInTheDocument();
   });
 
   it('adjusts from a row: prefilled item and branch, signed change, idempotency key, short-stock error', async () => {
@@ -234,23 +250,24 @@ describe('Inventory page', () => {
     expect(await within(dialog).findByText('Water damage')).toBeInTheDocument();
   });
 
-  it('sets a per-item low-stock level or reverts to the default', async () => {
+  it('adds stock from a row with its item and branch preselected', async () => {
     const m = setup({
-      'PUT /api/v1/inventory/levels/threshold': () => json(200, { data: LEVELS[1] }),
+      'GET /api/v1/suppliers': () => json(200, { data: [], meta: { total: 0 } }),
+      'POST /api/v1/inventory/receive': () =>
+        json(201, { data: { id: 'op', docNo: 'REC-000001' } }),
     });
     await userEvent.click(
-      await screen.findByRole('button', { name: 'Low-stock level of RICE-5 in RUH' }),
+      await screen.findByRole('button', { name: 'Add stock to OX-RED in RUH' }),
     );
     const dialog = screen.getByRole('dialog');
-    const input = within(dialog).getByLabelText('Alert when stock is at or below');
-    expect(input).toHaveValue('10');
-    await userEvent.click(within(dialog).getByLabelText(/^Use the store default/));
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(m.count('PUT /api/v1/inventory/levels/threshold')).toBe(1));
-    expect(bodyOf(m, 'PUT /api/v1/inventory/levels/threshold')).toEqual({
+    expect(within(dialog).getByRole('heading', { name: 'Receive stock' })).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/^Branch/)).toHaveValue(RUH.id);
+    await userEvent.type(within(dialog).getByLabelText('Quantity received of OX-RED'), '5');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add to stock' }));
+    await waitFor(() => expect(m.count('POST /api/v1/inventory/receive')).toBe(1));
+    expect(bodyOf(m, 'POST /api/v1/inventory/receive')).toEqual({
       branchId: RUH.id,
-      variantId: RICE.id,
-      lowStockThreshold: null,
+      lines: [{ variantId: RED.id, qty: 5 }],
     });
   });
 });

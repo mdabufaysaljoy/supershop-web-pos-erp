@@ -1441,7 +1441,7 @@
     "historyFor": "Movement history of {{sku}} in {{branch}}",
     "adjust": "Adjust",
     "adjustFor": "Adjust {{sku}} in {{branch}}",
-    "thresholdFor": "Low-stock level of {{sku}} in {{branch}}",
+    "addFor": "Add stock to {{sku}} in {{branch}}",
     "date": "Date",
     "document": "Document",
     "view": "View",

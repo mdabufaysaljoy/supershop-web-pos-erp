@@ -14,7 +14,6 @@ import { LevelsTab } from '../components/LevelsTab';
 import { MovementsTab } from '../components/MovementsTab';
 import { OperationDialog } from '../components/OperationDialog';
 import { StockOperationDialog } from '../components/StockOperationDialog';
-import { ThresholdDialog } from '../components/ThresholdDialog';
 import { useInventoryBranches } from '../resource';
 
 const TABS = [
@@ -47,7 +46,6 @@ export function InventoryPage() {
   const { data: branchOptions = [] } = useInventoryBranches();
   const [operation, setOperation] = useState(null); // { mode, initial }
   const [documentId, setDocumentId] = useState(null);
-  const [thresholdOf, setThresholdOf] = useState(null);
 
   /** Switching tab keeps the branch filter, drops the rest. */
   const openTab = (id) => setParams({ tab: id, ...(branchId && { branchId }) });
@@ -120,7 +118,12 @@ export function InventoryPage() {
           params={params}
           go={go}
           onDocument={setDocumentId}
-          onThreshold={setThresholdOf}
+          onAdd={(level) =>
+            setOperation({
+              mode: 'receive',
+              initial: { branchId: level.branch?.id, variant: level.variant },
+            })
+          }
           onAdjust={(level) =>
             setOperation({
               mode: 'adjust',
@@ -143,7 +146,6 @@ export function InventoryPage() {
         />
       )}
       <OperationDialog operationId={documentId} onClose={() => setDocumentId(null)} />
-      <ThresholdDialog level={thresholdOf} onClose={() => setThresholdOf(null)} />
     </div>
   );
 }

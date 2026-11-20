@@ -11,8 +11,11 @@ import { MediaPickerDialog } from '@/features/media/components/MediaPickerDialog
 import { useMediaList } from '@/features/media/hooks';
 import { pages, usePage, usePageAction, useSaveDraft } from '@/features/pages/resource';
 
+const DEFAULT_BADGE = 'Mega Supershop Collection · Saudi Arabia';
 const DEFAULT_SLIDE = {
   mediaId: null,
+  badgeEnabled: true,
+  badge: DEFAULT_BADGE,
   heading: 'New Promotion Headline',
   text: 'Exclusive seasonal discounts and Kingdom-wide express delivery.',
   buttonLabel: 'Explore Collection',
@@ -83,6 +86,8 @@ export function HeroSliderCard({ disabled }) {
     try {
       const cleanSlides = slides.map((s) => ({
         mediaId: s.mediaId || null,
+        badgeEnabled: s.badgeEnabled !== false,
+        badge: s.badge ?? DEFAULT_BADGE,
         heading: s.heading || '',
         text: s.text || '',
         buttonLabel: s.buttonLabel || '',
@@ -248,6 +253,46 @@ export function HeroSliderCard({ disabled }) {
                 </div>
 
                 <div className="grid gap-4 md:grid-cols-2">
+                  <div className="grid gap-3 rounded-lg border bg-muted/30 p-4 md:col-span-2">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <p className="text-sm font-semibold">{t('appearance.slider.badgeTitle')}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {t('appearance.slider.badgeDescription')}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={slide.badgeEnabled !== false}
+                        className={`inline-flex h-7 min-w-14 items-center rounded-full bg-muted px-1 transition-colors aria-checked:bg-primary ${
+                          slide.badgeEnabled === false ? 'justify-start' : 'justify-end'
+                        }`}
+                        disabled={disabled || isSaving}
+                        onClick={() =>
+                          updateSlideField(index, 'badgeEnabled', slide.badgeEnabled === false)
+                        }
+                      >
+                        <span
+                          className="size-5 rounded-full bg-background shadow-sm"
+                          aria-hidden="true"
+                        />
+                        <span className="sr-only">{t('appearance.slider.badgeToggle')}</span>
+                      </button>
+                    </div>
+                    <FormField
+                      label={t('appearance.slider.badgeText')}
+                      description={t('appearance.slider.badgeTextHelp')}
+                    >
+                      <PlainTextInput
+                        value={slide.badge ?? DEFAULT_BADGE}
+                        disabled={disabled || isSaving || slide.badgeEnabled === false}
+                        placeholder={t('appearance.slider.badgePlaceholder')}
+                        onChange={(e) => updateSlideField(index, 'badge', e.target.value)}
+                      />
+                    </FormField>
+                  </div>
+
                   {/* Headline */}
                   <FormField
                     label="Headline (Title)"

@@ -6,6 +6,13 @@
     <meta name="robots" content="noindex, nofollow" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Supershop Admin</title>
+    <script>
+      try {
+        const mode = localStorage.getItem('admin.colorMode') === 'dark' ? 'dark' : 'light';
+        document.documentElement.classList.toggle('dark', mode === 'dark');
+        document.documentElement.style.colorScheme = mode;
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

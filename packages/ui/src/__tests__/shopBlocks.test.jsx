@@ -186,6 +186,16 @@ describe('hero carousel', () => {
     '507f1f77bcf86cd799439012': image('h2'),
   };
 
+  it('renders each slide’s badge text only when that badge is enabled', () => {
+    const badgeSlides = [
+      { ...slides[0], badgeEnabled: true, badge: 'Kingdom-wide express delivery' },
+      { ...slides[1], badgeEnabled: false, badge: 'Do not show this' },
+    ];
+    draw([{ id: 'blk-hero', type: 'heroCarousel', props: { slides: badgeSlides } }], { media });
+    expect(screen.getByText('Kingdom-wide express delivery')).toBeInTheDocument();
+    expect(screen.queryByText('Do not show this')).toBeNull();
+  });
+
   it('moves to the next slide when asked', async () => {
     const user = userEvent.setup();
     draw([{ id: 'blk-hero', type: 'heroCarousel', props: { slides, autoplaySeconds: 0 } }], {

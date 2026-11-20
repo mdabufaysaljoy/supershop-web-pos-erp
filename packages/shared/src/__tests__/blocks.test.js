@@ -89,6 +89,29 @@ describe('the text a customer reads', () => {
     ]);
   });
 
+  it('collects an editable hero badge for automatic translation', () => {
+    const content = page({
+      id: 'blk-hero',
+      type: 'heroCarousel',
+      props: {
+        slides: [
+          {
+            mediaId: null,
+            badgeEnabled: true,
+            badge: 'Kingdom-wide delivery',
+            heading: 'Winter collection',
+            text: '',
+            buttonLabel: 'Shop now',
+            href: '/search',
+          },
+        ],
+      },
+    });
+    expect(collectTexts(content)).toEqual(
+      expect.arrayContaining([{ key: 'blk-hero.slides.0.badge', text: 'Kingdom-wide delivery' }]),
+    );
+  });
+
   it('keeps translations when the English is unchanged, and follows it when it changes', () => {
     const existing = [
       {

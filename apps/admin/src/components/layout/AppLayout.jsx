@@ -13,6 +13,7 @@ import { usePublicSettings } from '@/features/settings/hooks';
 import { useLayout } from '@/features/site/resource';
 import { Can } from '@/lib/permissions';
 import { SidebarNav } from './SidebarNav';
+import { ThemeToggle } from './ThemeToggle';
 import { UserMenu } from './UserMenu';
 
 const SIDEBAR_STORAGE_KEY = 'admin.sidebarOpen';
@@ -133,12 +134,13 @@ export function AppLayout() {
             </Button>
           </Can>
           <div className="ms-auto flex items-center gap-2">
+            <ThemeToggle />
             <NotificationBell />
             <HelpDrawer />
             <UserMenu />
           </div>
         </header>
-        <main className="flex-1 p-4 md:p-6 bg-[#f4f6f8]">
+        <main className="flex-1 bg-muted/50 p-4 md:p-6">
           <Outlet />
         </main>
       </div>

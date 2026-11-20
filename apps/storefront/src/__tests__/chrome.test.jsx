@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { translator } from '@/i18n/dictionaries';
 import en from '@/i18n/dictionaries/en.json';
 import { AnnouncementBar } from '@/components/layout/AnnouncementBar';
@@ -17,6 +18,11 @@ vi.mock('@/components/layout/LanguageSwitcher', () => ({ LanguageSwitcher: () =>
 const { SiteHeader } = await import('@/components/layout/SiteHeader');
 const t = translator(en);
 const fmt = { plain: (n) => String(n) };
+
+beforeEach(() => {
+  localStorage.clear();
+  document.documentElement.classList.remove('dark');
+});
 
 describe('announcement bar', () => {
   it('says nothing when the shop switched it off or wrote nothing', () => {
@@ -154,6 +160,22 @@ describe('how to reach the shop', () => {
 });
 
 describe('the header', () => {
+  it('switches colour mode and restores the visitor’s choice', async () => {
+    const user = userEvent.setup();
+    const first = render(
+      <SiteHeader lang="en" storeName="Supershop" header={{ menu: [] }} t={t} />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Use dark mode' }));
+    expect(localStorage.getItem('storefront.colorMode')).toBe('dark');
+    expect(document.documentElement).toHaveClass('dark');
+    first.unmount();
+
+    render(<SiteHeader lang="en" storeName="Supershop" header={{ menu: [] }} t={t} />);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Use light mode' })).toBeInTheDocument(),
+    );
+  });
+
   it('shows the shop’s logo when it has one, and its name when it does not', () => {
     const { unmount } = render(
       <SiteHeader

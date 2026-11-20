@@ -7,6 +7,7 @@ import { languageOptions, localizePath } from '@/i18n/config';
 import { categoryPath } from '@/lib/categories';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { SiteNav } from './SiteNav';
+import { ThemeToggle } from './ThemeToggle';
 
 /**
  * Site header: logo, search with suggestions, language switch, cart, and the navigation — the
@@ -80,6 +81,7 @@ export function SiteHeader({
           <SearchBox />
         </div>
         <div className="col-start-3 row-start-1 flex items-center justify-end gap-1.5 md:col-start-4">
+          <ThemeToggle useDarkLabel={t('nav.useDarkMode')} useLightLabel={t('nav.useLightMode')} />
           <LanguageSwitcher lang={lang} languages={languageOptions()} label={t('nav.language')} />
           <AccountButton />
           <CartButton />

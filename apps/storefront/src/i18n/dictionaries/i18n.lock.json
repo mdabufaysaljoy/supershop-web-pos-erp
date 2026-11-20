@@ -24,6 +24,14 @@
       "src": "a4fe65264ef7dbb3",
       "out": "6520b21edd4d2913"
     },
+    "nav.useDarkMode": {
+      "src": "7f02221997c8bf9a",
+      "status": "failed"
+    },
+    "nav.useLightMode": {
+      "src": "b4bd71f896339321",
+      "status": "failed"
+    },
     "nav.allProducts": {
       "src": "718622df41f1b644",
       "out": "280b0eaed715ea5e"

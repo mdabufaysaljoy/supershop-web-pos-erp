@@ -28,6 +28,7 @@ const signIn = (permissions, extra = {}) =>
 
 beforeEach(() => {
   localStorage.clear();
+  document.documentElement.classList.remove('dark');
   // Layout keeps access fresh; answer with the current store value.
   mockFetch({
     'GET /api/v1/staff/me/access': () => json(200, { data: useAuthStore.getState().access }),
@@ -90,6 +91,18 @@ describe('route guards', () => {
     signIn(['order.view']);
     renderAt('/orders');
     expect(screen.queryByRole('link', { name: 'Open POS' })).toBeNull();
+  });
+
+  it('switches colour mode and restores it after the shell remounts', async () => {
+    signIn(['order.view']);
+    renderAt('/orders');
+    await userEvent.click(screen.getByRole('button', { name: 'Use dark mode' }));
+    await waitFor(() => expect(localStorage.getItem('admin.colorMode')).toBe('dark'));
+    expect(document.documentElement).toHaveClass('dark');
+
+    cleanup();
+    renderAt('/orders');
+    expect(screen.getByRole('button', { name: 'Use light mode' })).toBeInTheDocument();
   });
 
   it('names the person by the role they hold, not "Administrator"', async () => {

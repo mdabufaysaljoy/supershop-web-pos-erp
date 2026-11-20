@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { cn } from '../lib/cn.js';
 import { hrefIn } from './context.js';
 
+const DEFAULT_BADGE = 'Mega Supershop Collection · Saudi Arabia';
+
 /**
  * Flagship Hero Carousel:
  * Cutting-edge luminous visual design with ambient glow, bold typography,
@@ -50,6 +52,7 @@ export function HeroCarouselBlock({ slides = [], autoplaySeconds = 0, context = 
       >
         {shown.map((slide, i) => {
           const image = context.media?.[slide.mediaId];
+          const badge = (slide.badge ?? DEFAULT_BADGE).trim();
           return (
             <div
               key={`hero-slide-${i}-${slide.mediaId || 'ambient'}`}
@@ -75,10 +78,12 @@ export function HeroCarouselBlock({ slides = [], autoplaySeconds = 0, context = 
 
               <div className="relative z-10 grid max-w-2xl gap-4 sm:gap-6">
                 {/* Modern category & urgency pill */}
-                <div className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/15 px-3.5 py-1 text-xs font-semibold text-primary-foreground backdrop-blur-md w-fit">
-                  <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
-                  <span>Mega Supershop Collection · Saudi Arabia</span>
-                </div>
+                {slide.badgeEnabled !== false && badge ? (
+                  <div className="inline-flex w-fit items-center gap-2 rounded-full border border-primary/40 bg-primary/15 px-3.5 py-1 text-xs font-semibold text-primary-foreground backdrop-blur-md">
+                    <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
+                    <span>{badge}</span>
+                  </div>
+                ) : null}
 
                 {slide.heading ? (
                   <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl leading-[1.12]">

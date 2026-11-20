@@ -219,6 +219,8 @@ defineBlock({
         z
           .object({
             mediaId,
+            badgeEnabled: z.boolean().optional(),
+            badge: shortText(100).optional(),
             heading: shortText(120),
             text: plainText({ max: 300 }),
             buttonLabel: shortText(40),
@@ -229,11 +231,13 @@ defineBlock({
       .max(10),
     autoplaySeconds: z.number().int().min(0).max(30),
   },
-  translatable: ['slides.*.heading', 'slides.*.text', 'slides.*.buttonLabel'],
+  translatable: ['slides.*.badge', 'slides.*.heading', 'slides.*.text', 'slides.*.buttonLabel'],
   defaults: {
     slides: [
       {
         mediaId: null,
+        badgeEnabled: true,
+        badge: 'Mega Supershop Collection · Saudi Arabia',
         heading: 'Your headline',
         text: '',
         buttonLabel: 'Shop now',
@@ -257,7 +261,15 @@ defineBlock({
         { name: 'buttonLabel', control: 'text', label: 'Button' },
         { name: 'href', control: 'text', label: 'Goes to' },
       ],
-      itemDefaults: { mediaId: null, heading: '', text: '', buttonLabel: '', href: '/search' },
+      itemDefaults: {
+        mediaId: null,
+        badgeEnabled: true,
+        badge: 'Mega Supershop Collection · Saudi Arabia',
+        heading: '',
+        text: '',
+        buttonLabel: '',
+        href: '/search',
+      },
     },
     autoplaySeconds: {
       control: 'number',

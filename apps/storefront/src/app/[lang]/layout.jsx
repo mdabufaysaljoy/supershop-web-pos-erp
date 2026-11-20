@@ -1,5 +1,6 @@
 import { createFormatters } from '@supershop/shared';
 import { notFound } from 'next/navigation';
+import Script from 'next/script';
 import { arabicFont, latinFont } from '@/fonts';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { SiteHeader } from '@/components/layout/SiteHeader';
@@ -20,6 +21,8 @@ import { getSiteChrome } from '@/lib/chrome';
 import { absoluteUrl, SITE_URL } from '@/lib/site';
 import { organizationLd, websiteLd } from '@/lib/structuredData';
 import '../globals.css';
+
+const COLOR_MODE_BOOTSTRAP = `try{const m=localStorage.getItem('storefront.colorMode')==='dark'?'dark':'light';document.documentElement.classList.toggle('dark',m==='dark');document.documentElement.style.colorScheme=m}catch{}`;
 
 /**
  * Root layout per language: `<html lang dir>` is rendered on the SERVER, so Arabic pages are RTL
@@ -81,6 +84,9 @@ export default async function LangLayout({ children, params }) {
       style={chrome.theme}
       suppressHydrationWarning
     >
+      <Script id="storefront-color-mode" strategy="beforeInteractive">
+        {COLOR_MODE_BOOTSTRAP}
+      </Script>
       <body className="flex min-h-svh flex-col font-sans" suppressHydrationWarning>
         <a
           href="#main"

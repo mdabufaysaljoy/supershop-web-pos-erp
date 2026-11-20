@@ -43,6 +43,8 @@
     "hideSidebar": "Hide navigation",
     "sidebar": "Admin navigation",
     "openPos": "Open POS",
+    "useDarkMode": "Use dark mode",
+    "useLightMode": "Use light mode",
     "sections": {
       "overview": "Overview",
       "sales": "Sell",
@@ -2107,6 +2109,14 @@
       "font": "Font",
       "preview": "Preview",
       "previewButton": "Add to cart"
+    },
+    "slider": {
+      "badgeTitle": "Slide badge",
+      "badgeDescription": "A short label shown above this slide’s headline.",
+      "badgeToggle": "Show badge on this slide",
+      "badgeText": "Badge text",
+      "badgeTextHelp": "Keep it short so it stays readable on mobile.",
+      "badgePlaceholder": "For example, Kingdom-wide express delivery"
     },
     "radii": {
       "none": "Square",

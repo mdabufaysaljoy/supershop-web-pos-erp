@@ -46,6 +46,34 @@ const LAYOUT = {
   },
   updatedAt: '2026-10-14T08:00:00.000Z',
 };
+const HOME_PAGE = {
+  id: 'home1',
+  slug: 'home',
+  isHome: true,
+  status: 'published',
+  draft: {
+    schemaVersion: 1,
+    blocks: [
+      {
+        id: 'home-hero',
+        type: 'heroCarousel',
+        version: 1,
+        props: {
+          slides: [
+            {
+              mediaId: null,
+              heading: 'Welcome home',
+              text: 'Everything you need',
+              buttonLabel: 'Shop now',
+              href: '/search',
+            },
+          ],
+          autoplaySeconds: 5,
+        },
+      },
+    ],
+  },
+};
 
 const bodyOf = (m, key) => JSON.parse(m.calls.filter((c) => c.key === key).at(-1).init.body);
 
@@ -147,6 +175,41 @@ describe('the theme', () => {
     expect(bodyOf(m, 'PATCH /api/v1/site/layout').theme).toMatchObject({
       radius: 'full',
       primary: '#1f1f1f',
+    });
+  });
+});
+
+describe('the hero slider', () => {
+  it('edits and disables the badge independently for each slide', async () => {
+    const user = userEvent.setup();
+    const m = setup({
+      path: '/appearance?tab=slider',
+      routes: {
+        'GET /api/v1/pages': json(200, {
+          data: [{ id: 'home1', slug: 'home', isHome: true }],
+        }),
+        'GET /api/v1/pages/home1': json(200, { data: HOME_PAGE }),
+        'PATCH /api/v1/pages/home1': json(200, { data: HOME_PAGE }),
+        'POST /api/v1/pages/home1/publish': json(200, { data: HOME_PAGE }),
+      },
+    });
+    await screen.findByText('Hero Slider Management');
+
+    const badgeToggle = screen.getByRole('switch', { name: 'Show badge on this slide' });
+    const badgeText = screen.getByLabelText('Badge text');
+    expect(badgeToggle).toHaveAttribute('aria-checked', 'true');
+    expect(badgeText).toHaveValue('Mega Supershop Collection · Saudi Arabia');
+
+    await user.clear(badgeText);
+    await user.type(badgeText, 'Kingdom-wide express delivery');
+    await user.click(badgeToggle);
+    expect(badgeText).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Save & Publish Slider' }));
+
+    await waitFor(() => expect(m.count('POST /api/v1/pages/home1/publish')).toBe(1));
+    expect(bodyOf(m, 'PATCH /api/v1/pages/home1').draft.blocks[0].props.slides[0]).toMatchObject({
+      badgeEnabled: false,
+      badge: 'Kingdom-wide express delivery',
     });
   });
 });

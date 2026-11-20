@@ -8,6 +8,8 @@
     "primary": "Main navigation",
     "footer": "Site information",
     "language": "Language",
+    "useDarkMode": "Use dark mode",
+    "useLightMode": "Use light mode",
     "allProducts": "All products"
   },
   "home": {

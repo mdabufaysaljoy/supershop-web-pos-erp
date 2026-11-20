@@ -81,6 +81,16 @@ const receiptLabelsSchema = z
   .partial()
   .strict();
 
+const receiptIdentitySchema = z
+  .object({
+    name: localizedText({ max: 100 }).optional(),
+    address: localizedText({ max: 240 }).optional(),
+    phone: plainText({ max: 40 }).optional(),
+    email: plainText({ max: 254 }).optional(),
+    website: plainText({ max: 300 }).optional(),
+  })
+  .strict();
+
 const labelFieldsSchema = z
   .object(Object.fromEntries(Object.keys(DEFAULT_LABEL_CONFIG.fields).map((key) => [key, bool()])))
   .partial()
@@ -125,6 +135,7 @@ export function createPrintingSchemas() {
         logoMediaId: objectId.nullable().optional(),
         headerText: localizedText({ max: 160 }).optional(),
         footerText: localizedText({ max: 160 }).optional(),
+        identity: receiptIdentitySchema.optional(),
         fields: receiptFieldsSchema.optional(),
         labels: receiptLabelsSchema.optional(),
       })

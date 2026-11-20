@@ -215,7 +215,7 @@ describe('Settings → Printing (P6.4)', () => {
     });
   });
 
-  it('updates the receipt template (language, paper width, footer, fields) and reflects in live preview', async () => {
+  it('updates receipt identity, language, paper width, footer and fields from one editor', async () => {
     const user = userEvent.setup();
     const m = setup(['settings.view', 'settings.printing'], {
       'PATCH /api/v1/printing/templates/receipt': ({ init }) =>
@@ -228,14 +228,19 @@ describe('Settings → Printing (P6.4)', () => {
     await user.clear(footerInput);
     await user.type(footerInput, 'Visit us again');
 
-    const receiptPreview = screen.getByTestId('receipt-preview');
-    expect(within(receiptPreview).getByText(/Visit us again/)).toBeInTheDocument();
+    const nameInput = screen
+      .getAllByLabelText('Shop name')
+      .find((element) => element.type === 'text');
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Al Nakheel Market');
+    expect(screen.getByText('Save to update the printer and preview.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Save receipt template' }));
     await waitFor(() => expect(m.count('PATCH /api/v1/printing/templates/receipt')).toBe(1));
     expect(bodyOf(m, 'PATCH /api/v1/printing/templates/receipt')).toMatchObject({
       lang: 'bilingual',
       footerText: 'Visit us again',
+      identity: expect.objectContaining({ name: 'Al Nakheel Market' }),
     });
   });
 

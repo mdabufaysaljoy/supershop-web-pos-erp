@@ -57,6 +57,13 @@ const receiptTemplateSchema = new mongoose.Schema(
     logoMediaId: { type: ObjectId, default: null },
     headerText: localizedField(DEFAULT_RECEIPT_CONFIG.headerText.en),
     footerText: localizedField(DEFAULT_RECEIPT_CONFIG.footerText.en),
+    identity: {
+      name: localizedField(),
+      address: localizedField(),
+      phone: { type: String, default: '' },
+      email: { type: String, default: '' },
+      website: { type: String, default: '' },
+    },
     fields: Object.fromEntries(
       Object.entries(DEFAULT_RECEIPT_CONFIG.fields).map(([k, def]) => [
         k,
@@ -72,7 +79,13 @@ const receiptTemplateSchema = new mongoose.Schema(
 );
 
 receiptTemplateSchema.plugin(localized, {
-  fields: ['headerText', 'footerText', ...labelKeys.map((k) => `labels.${k}`)],
+  fields: [
+    'headerText',
+    'footerText',
+    'identity.name',
+    'identity.address',
+    ...labelKeys.map((k) => `labels.${k}`),
+  ],
 });
 
 export const ReceiptTemplate =

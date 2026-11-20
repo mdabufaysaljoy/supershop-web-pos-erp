@@ -1,5 +1,5 @@
 import { PERMISSIONS } from '@supershop/shared';
-import { CheckCircle2, CircleAlert } from 'lucide-react';
+import { CheckCircle2, CircleAlert, Printer, ReceiptText, Zap } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSettings } from '@/features/settings/hooks';
@@ -29,13 +29,43 @@ export function PrintingTab() {
   const [discoveredPrinters, setDiscoveredPrinters] = useState([]);
 
   const shopName = generalSettings.data?.find((s) => s.key === 'store.name')?.value ?? 'Supershop';
-  const vatNumber = taxSettings.data?.find((s) => s.key === 'tax.vatNumber')?.value ?? '';
   const printerCount = profiles.data?.length ?? 0;
   const engine = status.data?.engine ?? 'qz';
 
   return (
     <div className="grid gap-6">
-      <p className="text-sm text-muted-foreground">{t('printing.intro')}</p>
+      <div className="overflow-hidden rounded-2xl border bg-gradient-to-br from-slate-950 via-slate-900 to-primary/80 p-6 text-white shadow-sm">
+        <div className="grid gap-5 lg:grid-cols-[1fr_auto] lg:items-end">
+          <div className="max-w-2xl">
+            <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold">
+              <Printer className="size-3.5" aria-hidden />
+              {t('printing.workspaceBadge')}
+            </span>
+            <h2 className="text-2xl font-bold tracking-tight">{t('printing.workspaceTitle')}</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-300">{t('printing.intro')}</p>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <Summary
+              icon={Zap}
+              label={t('printing.summary.connector')}
+              value={t(`printing.connector.engines.${engine}`)}
+              ok={Boolean(status.data?.configured)}
+            />
+            <Summary
+              icon={Printer}
+              label={t('printing.summary.printers')}
+              value={String(printerCount)}
+              ok={printerCount > 0}
+            />
+            <Summary
+              icon={ReceiptText}
+              label={t('printing.summary.template')}
+              value={templates.data ? t('printing.summary.ready') : t('printing.summary.pending')}
+              ok={Boolean(templates.data)}
+            />
+          </div>
+        </div>
+      </div>
 
       <Step
         n={1}
@@ -79,12 +109,7 @@ export function PrintingTab() {
         pending={templates.isPending}
       >
         <div className="grid gap-6">
-          <ReceiptTemplateCard
-            template={templates.data?.receipt}
-            shopName={shopName}
-            vatNumber={vatNumber}
-            canEdit={canEdit}
-          />
+          <ReceiptTemplateCard template={templates.data?.receipt} canEdit={canEdit} />
           <LabelTemplateCard
             template={templates.data?.label}
             shopName={shopName}
@@ -100,12 +125,15 @@ export function PrintingTab() {
 function Step({ n, title, hint, done, pending, children }) {
   const { t } = useTranslation();
   return (
-    <section className="grid gap-3">
-      <header className="flex flex-wrap items-center gap-2">
-        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+    <section className="grid gap-4 rounded-2xl border bg-muted/10 p-4 lg:p-5">
+      <header className="flex flex-wrap items-center gap-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary text-sm font-bold text-primary-foreground shadow-sm">
           {n}
         </span>
-        <h2 className="text-base font-semibold">{title}</h2>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base font-semibold">{title}</h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">{hint}</p>
+        </div>
         {!pending &&
           (done ? (
             <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
@@ -118,9 +146,25 @@ function Step({ n, title, hint, done, pending, children }) {
               {t('printing.steps.todo')}
             </span>
           ))}
-        <p className="basis-full text-sm text-muted-foreground">{hint}</p>
       </header>
       {children}
     </section>
+  );
+}
+
+function Summary({ icon: Icon, label, value, ok }) {
+  return (
+    <div className="min-w-28 rounded-xl border border-white/10 bg-white/10 p-3 backdrop-blur">
+      <div className="flex items-center justify-between gap-2 text-slate-300">
+        <Icon className="size-4" aria-hidden />
+        <span className={`size-2 rounded-full ${ok ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+      </div>
+      <p className="mt-3 text-[10px] font-semibold tracking-wide text-slate-400 uppercase">
+        {label}
+      </p>
+      <p className="mt-0.5 max-w-32 truncate text-sm font-semibold" title={value}>
+        {value}
+      </p>
+    </div>
   );
 }

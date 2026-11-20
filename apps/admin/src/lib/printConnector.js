@@ -38,6 +38,13 @@ async function load() {
     client = mod.default ?? mod;
   }
 
+  // The agent is selected when the websocket opens. Reusing an already-open QZ connection after
+  // switching to NanoPrint (or the reverse) leaves jobs attached to the old desktop process.
+  if (wiredFor && wiredFor !== engine && client.websocket.isActive()) {
+    await client.websocket.disconnect();
+    connecting = null;
+  }
+
   if (engine === 'nanoprint') {
     // NanoPrint reads this call only for the name on its permission prompt.
     client.security.setCertificatePromise((resolve) =>
@@ -90,12 +97,24 @@ export async function listPrinters() {
 /**
  * Sends raw ESC/POS bytes to a printer. The bytes were built by the API — the browser decides
  * nothing about what a receipt says, only where it comes out.
- * @param {{ printer: string, data: string }} job  `data` is base64
+ * @param {{ printer: string, data: string, logoUrl?: string | null }} job  `data` is base64
  */
-export async function printRaw({ printer, data }) {
+export async function printRaw({ printer, data, logoUrl }) {
   const agent = await connect();
   const config = agent.configs.create(printer);
-  await agent.print(config, [{ type: 'raw', format: 'base64', data }]);
+  const payload = [];
+  if (logoUrl) {
+    const absoluteLogoUrl = new URL(logoUrl, window.location.origin).toString();
+    payload.push({
+      type: 'raw',
+      format: 'image',
+      flavor: 'file',
+      data: absoluteLogoUrl,
+      options: { language: 'escpos', imageEncoding: 'gs_v_0', dotDensity: 'double' },
+    });
+  }
+  payload.push({ type: 'raw', format: 'base64', data });
+  await agent.print(config, payload);
 }
 
 /** Closes the connection — used when the admin signs out, or when the shop switches agent. */

@@ -59,6 +59,8 @@ async function resolveShop(lang = 'en') {
     name: resolved.name || getSetting('store.name'),
     address: resolved.address ?? '',
     phone: resolved.phone ?? '',
+    email: resolved.email ?? '',
+    website: resolved.website ?? config.STOREFRONT_URL ?? '',
     vatNumber: resolved.vatNumber ?? getSetting('tax.vatNumber') ?? '',
   };
 }
@@ -232,10 +234,41 @@ const applyLocalized = (current, next) => ({
   en: toEn(next),
 });
 
+const receiptIdentity = (doc) => ({
+  name: doc.identity?.name ?? DEFAULT_RECEIPT_CONFIG.identity.name,
+  address: doc.identity?.address ?? DEFAULT_RECEIPT_CONFIG.identity.address,
+  phone: doc.identity?.phone ?? '',
+  email: doc.identity?.email ?? '',
+  website: doc.identity?.website ?? '',
+});
+
+const resolveLocalizedValue = (value, lang) => {
+  if (typeof value === 'string') return value.trim();
+  if (lang === 'ar') return String(value?.ar || value?.en || '').trim();
+  return String(value?.en || '').trim();
+};
+
+const applyReceiptIdentity = (shop, doc, lang) => {
+  const identity = receiptIdentity(doc);
+  return {
+    ...shop,
+    name: resolveLocalizedValue(identity.name, lang) || shop.name,
+    address: resolveLocalizedValue(identity.address, lang) || shop.address,
+    phone: identity.phone?.trim() || shop.phone,
+    email: identity.email?.trim() || shop.email,
+    website: identity.website?.trim() || shop.website,
+  };
+};
+
 async function resolveLogo(logoMediaId) {
   if (!logoMediaId || !providers.getMediaByIds) return null;
-  const map = await providers.getMediaByIds([String(logoMediaId)]);
-  const media = map instanceof Map ? map.get(String(logoMediaId)) : map?.[String(logoMediaId)];
+  const result = await providers.getMediaByIds([String(logoMediaId)]);
+  const media =
+    result instanceof Map
+      ? result.get(String(logoMediaId))
+      : Array.isArray(result)
+        ? result.find((item) => String(item.id) === String(logoMediaId))
+        : result?.[String(logoMediaId)];
   return media ? { id: String(logoMediaId), url: media.url, alt: media.alt ?? '' } : null;
 }
 
@@ -249,7 +282,8 @@ async function toReceiptTemplateDto(doc) {
       doc.labels?.[k] ?? DEFAULT_RECEIPT_CONFIG.labels[k],
     ]),
   );
-  const shop = await resolveShop(lang === 'ar' ? 'ar' : 'en');
+  const baseShop = await resolveShop(lang === 'ar' ? 'ar' : 'en');
+  const shop = applyReceiptIdentity(baseShop, doc, lang === 'ar' ? 'ar' : 'en');
   const previewShop = {
     ...shop,
     address: shop.address || 'Riyadh',
@@ -292,6 +326,7 @@ async function toReceiptTemplateDto(doc) {
     logo,
     headerText: doc.headerText ?? DEFAULT_RECEIPT_CONFIG.headerText,
     footerText: doc.footerText ?? DEFAULT_RECEIPT_CONFIG.footerText,
+    identity: receiptIdentity(doc),
     fields,
     labels,
     updatedAt: doc.updatedAt,
@@ -301,6 +336,7 @@ async function toReceiptTemplateDto(doc) {
       lines: previewLines(bytes),
       qr,
       onlineReceiptUrl,
+      shop: previewShop,
       hasShopVatNumber: Boolean(shop.vatNumber),
     },
   };
@@ -353,6 +389,17 @@ export async function updateReceiptTemplate(actor, patch) {
     }
     if (patch.footerText !== undefined) {
       doc.footerText = applyLocalized(doc.footerText, patch.footerText);
+    }
+    if (patch.identity !== undefined) {
+      if (patch.identity.name !== undefined) {
+        doc.identity.name = applyLocalized(doc.identity?.name, patch.identity.name);
+      }
+      if (patch.identity.address !== undefined) {
+        doc.identity.address = applyLocalized(doc.identity?.address, patch.identity.address);
+      }
+      for (const key of ['phone', 'email', 'website']) {
+        if (patch.identity[key] !== undefined) doc.identity[key] = patch.identity[key];
+      }
     }
     for (const [k, v] of Object.entries(patch.fields ?? {})) {
       doc.fields[k] = v;
@@ -414,6 +461,7 @@ export async function buildReceiptJob(order, { profileId, shop = {}, lang = 'en'
   ]);
   const tplLang = saved.lang ?? lang;
   const fields = { ...DEFAULT_RECEIPT_CONFIG.fields, ...saved.fields };
+  const effectiveShop = applyReceiptIdentity(shop, saved, tplLang === 'ar' ? 'ar' : 'en');
   const storefrontBase = (
     config.STOREFRONT_URL ||
     getSetting('store.url') ||
@@ -425,8 +473,8 @@ export async function buildReceiptJob(order, { profileId, shop = {}, lang = 'en'
     order.zatcaQr ||
     (fields.showQr
       ? zatcaQr({
-          sellerName: shop.name,
-          vatNumber: shop.vatNumber,
+          sellerName: effectiveShop.name,
+          vatNumber: effectiveShop.vatNumber,
           timestamp: order.placedAt ?? order.createdAt,
           total: order.totals?.total,
           vat: order.totals?.vat,
@@ -435,7 +483,7 @@ export async function buildReceiptJob(order, { profileId, shop = {}, lang = 'en'
   const data = receiptData(
     { ...order, zatcaQr: qr, onlineReceiptUrl },
     {
-      shop,
+      shop: effectiveShop,
       currency: getSetting('store.currency'),
       lang: tplLang === 'ar' ? 'ar' : 'en',
       timeZone: getSetting('store.timeZone'),
@@ -447,6 +495,7 @@ export async function buildReceiptJob(order, { profileId, shop = {}, lang = 'en'
     ...compiled.filter((block) => block.type !== 'cut' || profile.cut),
     ...(profile.openDrawer ? [{ type: 'drawer' }] : []),
   ];
+  const logo = fields.showLogo ? await resolveLogo(saved.logoMediaId) : null;
   return {
     printer: profile.printer,
     profileId: str(profile._id),
@@ -454,6 +503,7 @@ export async function buildReceiptJob(order, { profileId, shop = {}, lang = 'en'
     lang: tplLang,
     qr: qr || null,
     onlineReceiptUrl,
+    logoUrl: logo?.url ?? null,
     /** QZ Tray takes raw bytes as base64 (`{ type: 'raw', format: 'base64' }`). */
     data: toBase64(renderTemplate(template, data, { widthMm: profile.widthMm })),
   };

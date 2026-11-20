@@ -1605,7 +1605,7 @@
     "gateway": {
       "title": "Card gateway configuration",
       "description": "Connect the provider behind card, Mada and Apple Pay. Credentials are encrypted and never shown again.",
-      "ready": "Ready",
+      "ready": "Configured",
       "notReady": "Setup incomplete",
       "chooseProvider": "Choose the provider",
       "addCredentials": "Add credentials",
@@ -2347,6 +2347,15 @@
   "printing": {
     "notConfigured": "No printer is set up yet. Open Settings → Printing to add one.",
     "sent": "Sent to the printer.",
+    "workspaceBadge": "Print centre",
+    "workspaceTitle": "Set up reliable counter printing",
+    "summary": {
+      "connector": "Agent",
+      "printers": "Printers",
+      "template": "Receipt",
+      "ready": "Configured",
+      "pending": "Loading"
+    },
     "connector": {
       "title": "Print agent & tax details",
       "engine": "Print agent on the counter machine",
@@ -2410,7 +2419,19 @@
     },
     "receipt": {
       "title": "Receipt template",
-      "description": "Customize what prints on thermal receipts, including language, paper size, logo, header/footer and ZATCA QR code.",
+      "description": "Choose exactly what customers receive after a POS sale. Identity, sale details, verification codes and the printed logo are controlled here.",
+      "previewMatchesOutput": "Matches printer output",
+      "setupTitle": "Paper and language",
+      "paperWidthHelp": "Use the same width as the receipt printer profile.",
+      "identityTitle": "Store identity",
+      "identityDescription": "These values are used only on POS receipts. They override the storefront contact details without changing the website.",
+      "shopName": "Shop name",
+      "shopAddress": "Receipt address",
+      "shopPhone": "Phone number",
+      "shopEmail": "Email address",
+      "shopWebsite": "Website",
+      "messagesTitle": "Customer messages",
+      "logoHelp": "Printed above the shop name in monochrome.",
       "language": "Receipt language",
       "languages": {
         "en": "English",
@@ -2429,9 +2450,18 @@
       "footerPlaceholder": "e.g. Thank you",
       "arabicPreview": "Arabic (automatic)",
       "fieldsTitle": "Fields shown on the receipt",
+      "groups": {
+        "identity": "Store details",
+        "sale": "Sale details",
+        "verification": "Tax and verification"
+      },
       "fields": {
+        "showShopName": "Shop name",
+        "showLogo": "Store logo",
         "showAddress": "Shop address",
         "showPhone": "Shop phone",
+        "showEmail": "Shop email",
+        "showWebsite": "Website",
         "showVatNumber": "VAT number",
         "showBranch": "Branch name",
         "showCashier": "Cashier name",
@@ -2442,7 +2472,10 @@
         "showOnlineReceipt": "Online sales receipt QR code"
       },
       "saveButton": "Save receipt template",
-      "previewTitle": "Live thermal preview",
+      "saved": "Receipt settings are saved.",
+      "unsaved": "Save to update the printer and preview.",
+      "previewTitle": "Printer-accurate preview",
+      "previewHelp": "This is rendered by the server from the same template sent to the receipt printer.",
       "zatcaQrCaption": "ZATCA Simplified Tax Invoice QR",
       "onlineReceiptQrCaption": "Scan with camera to view sales details online"
     },

@@ -391,6 +391,40 @@ describe('a receipt for a sale', () => {
     expect(staffOrder.shop).toMatchObject({ name: 'Supershop', vatNumber: '300000000000003' });
     expect(staffOrder.zatcaQr).toBe(job.qr);
   });
+
+  it('uses the saved receipt identity in both preview and actual POS output', async () => {
+    await makePrinter({ isDefault: true, widthMm: 80 });
+    const template = await ok(
+      await root.patch(`${PRINTING}/templates/receipt`, {
+        identity: {
+          name: 'Al Nakheel Market',
+          address: 'King Fahd Road',
+          phone: '+966500000001',
+          email: 'hello@example.test',
+          website: 'https://example.test',
+        },
+        fields: { showEmail: true, showWebsite: true },
+      }),
+    );
+    expect(template.preview.shop).toMatchObject({
+      name: 'Al Nakheel Market',
+      email: 'hello@example.test',
+    });
+    expect(template.preview.lines).toEqual(expect.arrayContaining(['Al Nakheel Market']));
+
+    const sale = await sell();
+    const job = await ok(await root.get(`${PRINTING}/receipt/${sale.id}`));
+    const lines = previewLines(Buffer.from(job.data, 'base64'));
+    expect(lines).toEqual(
+      expect.arrayContaining([
+        'Al Nakheel Market',
+        'King Fahd Road',
+        '+966500000001',
+        'hello@example.test',
+        'https://example.test',
+      ]),
+    );
+  });
 });
 
 describe('receipt & label templates (P6.4)', () => {

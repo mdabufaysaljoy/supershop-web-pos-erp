@@ -242,6 +242,8 @@ export function registerModules() {
       name: getSetting('store.name'),
       address: chrome.contact.address,
       phone: chrome.contact.phone,
+      email: chrome.contact.email,
+      website: '',
       vatNumber: getSetting('tax.vatNumber'),
     };
   };

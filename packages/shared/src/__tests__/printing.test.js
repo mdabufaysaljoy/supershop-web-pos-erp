@@ -422,6 +422,13 @@ describe('what the admin may send', () => {
         lang: 'bilingual',
         widthMm: 80,
         fields: { showBranch: true, showCashier: false },
+        identity: {
+          name: 'Al Nakheel Market',
+          address: 'King Fahd Road',
+          phone: '+966500000000',
+          email: 'hello@example.test',
+          website: 'https://example.test',
+        },
         footerText: 'See you soon',
       }).success,
     ).toBe(true);
@@ -497,6 +504,19 @@ describe('configurable receipt and label templates (P6.4)', () => {
     expect(lines.some((l) => l.includes('Served by'))).toBe(false);
     expect(lines.some((l) => l.includes('OX-RED'))).toBe(false);
     expect(lines.some((l) => l.includes(`Total / ${sampleAr}`))).toBe(true);
+  });
+
+  it('prints configurable receipt identity fields and can hide the shop name', () => {
+    const tpl = buildReceiptTemplate({
+      fields: { showShopName: false, showEmail: true, showWebsite: true },
+    });
+    const data = receiptData(SALE, {
+      shop: { ...SHOP, email: 'hello@example.test', website: 'https://example.test' },
+    });
+    const lines = textOf(renderTemplate(tpl, data, { widthMm: 80 }));
+    expect(lines).not.toContain('Supershop');
+    expect(lines).toContain('hello@example.test');
+    expect(lines).toContain('https://example.test');
   });
 
   it('builds a configurable barcode label', () => {

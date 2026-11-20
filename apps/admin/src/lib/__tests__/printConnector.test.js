@@ -127,6 +127,24 @@ describe('printing through NanoPrint', () => {
     mockFetch({ [STATUS]: statusRoute('nanoprint') });
     expect(await connector.listPrinters()).toEqual(['EPSON TM-T20', 'Zebra ZD220']);
   });
+
+  it('sends the configured logo before the server-built receipt bytes', async () => {
+    mockFetch({ [STATUS]: statusRoute('nanoprint') });
+    await connector.printRaw({
+      printer: 'EPSON TM-T20',
+      logoUrl: '/media/logo.webp',
+      data: 'AAA=',
+    });
+    expect(client.print).toHaveBeenCalledWith({ printer: 'EPSON TM-T20' }, [
+      expect.objectContaining({
+        type: 'raw',
+        format: 'image',
+        flavor: 'file',
+        data: 'http://localhost:3000/media/logo.webp',
+      }),
+      { type: 'raw', format: 'base64', data: 'AAA=' },
+    ]);
+  });
 });
 
 describe('switching agent in Settings', () => {
@@ -143,6 +161,8 @@ describe('switching agent in Settings', () => {
 
     engine = 'nanoprint';
     await connector.printRaw({ printer: 'EPSON TM-T20', data: 'AAA=' });
+    expect(client.websocket.disconnect).toHaveBeenCalledTimes(1);
+    expect(client.websocket.connect).toHaveBeenCalledTimes(2);
     expect(JSON.parse(await settle(client.wiring.certificate)).nanoprint.name).toBe(
       'Al Nakheel Market',
     );

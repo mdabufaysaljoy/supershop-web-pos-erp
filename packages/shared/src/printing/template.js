@@ -59,6 +59,8 @@ export function receiptData(
       name: shop.name ?? '',
       address: shop.address ?? '',
       phone: shop.phone ?? '',
+      email: shop.email ?? '',
+      website: shop.website ?? '',
       vatNumber: shop.vatNumber ?? '',
     },
     order: {
@@ -249,9 +251,20 @@ export const DEFAULT_RECEIPT_CONFIG = Object.freeze({
   logoMediaId: null,
   headerText: Object.freeze({ en: '' }),
   footerText: Object.freeze({ en: 'Thank you' }),
+  identity: Object.freeze({
+    name: Object.freeze({ en: '' }),
+    address: Object.freeze({ en: '' }),
+    phone: '',
+    email: '',
+    website: '',
+  }),
   fields: Object.freeze({
+    showShopName: true,
+    showLogo: true,
     showAddress: true,
     showPhone: true,
+    showEmail: false,
+    showWebsite: false,
     showVatNumber: true,
     showBranch: false,
     showCashier: true,
@@ -336,11 +349,20 @@ export function buildReceiptTemplate(config = {}, opts = {}) {
   const lbl = (key) =>
     resolveReceiptLabel(labels[key], DEFAULT_RECEIPT_CONFIG.labels[key].en, lang);
 
-  const blocks = [
-    { type: 'text', value: '{{shop.name}}', align: 'center', bold: true, double: true },
-  ];
+  const blocks = [];
+  if (fields.showShopName) {
+    blocks.push({
+      type: 'text',
+      value: '{{shop.name}}',
+      align: 'center',
+      bold: true,
+      double: true,
+    });
+  }
   if (fields.showAddress) blocks.push({ type: 'text', value: '{{shop.address}}', align: 'center' });
   if (fields.showPhone) blocks.push({ type: 'text', value: '{{shop.phone}}', align: 'center' });
+  if (fields.showEmail) blocks.push({ type: 'text', value: '{{shop.email}}', align: 'center' });
+  if (fields.showWebsite) blocks.push({ type: 'text', value: '{{shop.website}}', align: 'center' });
   if (fields.showVatNumber) {
     blocks.push({
       type: 'text',

@@ -6,7 +6,7 @@ import en from '@/i18n/dictionaries/en.json';
 import { I18nProvider } from '@/i18n/I18nProvider';
 import { pickNamespaces } from '@/i18n/translate';
 
-/** P3.6 — "where is my order?" by order number + the phone it was placed with. */
+/** P3.6 — order progress by either order number or the phone used at checkout. */
 let search = new URLSearchParams();
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -29,22 +29,12 @@ const ORDER = {
   status: 'shipped',
   placedAt: '2026-10-13T09:00:00.000Z',
   updatedAt: '2026-10-14T06:00:00.000Z',
-  customerName: 'Sara Ali',
-  deliveryMethod: 'delivery',
-  city: 'Riyadh',
-  items: [
-    {
-      name: 'Oxford Shirt',
-      options: [{ name: 'Color', value: 'Red' }],
-      image: null,
-      qty: 2,
-      lineTotal: 23000,
-    },
-  ],
-  totals: { itemCount: 2, total: 25300 },
-  currency: 'SAR',
-  payment: { method: 'cod', status: 'pending' },
 };
+const result = (orders = [ORDER], lookup = 'number', hasMore = false) => ({
+  lookup,
+  orders,
+  hasMore,
+});
 const json = (status, body) =>
   Promise.resolve(
     new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }),
@@ -67,10 +57,13 @@ function setup(track) {
   );
   return fetchMock;
 }
-const submit = async (number, phone) => {
+const submitNumber = async (number) => {
   await userEvent.type(screen.getByLabelText(/^Order number/), number);
+  await userEvent.click(screen.getByRole('button', { name: 'Find orders' }));
+};
+const submitPhone = async (phone) => {
   await userEvent.type(screen.getByLabelText(/^Mobile number/), phone);
-  await userEvent.click(screen.getByRole('button', { name: 'Find my order' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Find orders' }));
 };
 
 afterEach(() => {
@@ -79,62 +72,94 @@ afterEach(() => {
 });
 
 describe('tracking an order', () => {
-  it('asks the API with a normalized number and phone and draws the progress', async () => {
-    const m = setup(() => json(200, { data: ORDER }));
-    await submit('ord-000007', '٠٥١٢٣٤٥٦٧٨');
+  it('looks up one normalized order number and draws its progress', async () => {
+    const m = setup(() => json(200, { data: result() }));
+    await submitNumber('ord-000007');
 
     await screen.findByText('ORD-000007');
     const asked = m.mock.calls.map(([u]) => String(u)).find((u) => u.includes('/track'));
     expect(asked).toContain('number=ORD-000007');
-    expect(asked).toContain(encodeURIComponent('+966512345678'));
+    expect(asked).not.toContain('phone=');
 
     const steps = within(screen.getByRole('list', { name: 'Order progress' }));
     expect(steps.getByText('Order placed')).toBeInTheDocument();
     expect(steps.getByText('On its way')).toBeInTheDocument();
     expect(screen.getByText('Where your order is now')).toBeInTheDocument();
-    expect(screen.getByText('Oxford Shirt')).toBeInTheDocument();
-    expect(screen.getByText('SAR 253.00')).toBeInTheDocument();
-    expect(
-      screen.getByText(/Payment: Cash payment on delivery — due on delivery/),
-    ).toBeInTheDocument();
   });
 
-  it('explains a wrong number or phone without saying which one was wrong', async () => {
+  it('lists the orders for a normalized phone and opens one progress view', async () => {
+    const older = {
+      ...ORDER,
+      orderNo: 'ORD-000006',
+      status: 'processing',
+      placedAt: '2026-10-12T09:00:00.000Z',
+    };
+    const m = setup(() => json(200, { data: result([ORDER, older], 'phone') }));
+    await submitPhone('٠٥١٢٣٤٥٦٧٨');
+
+    expect(await screen.findByRole('heading', { name: 'Your orders' })).toBeInTheDocument();
+    expect(screen.getByText('ORD-000007')).toBeInTheDocument();
+    expect(screen.getByText('ORD-000006')).toBeInTheDocument();
+    const asked = m.mock.calls.map(([u]) => String(u)).find((u) => u.includes('/track'));
+    expect(asked).toContain(`phone=${encodeURIComponent('+966512345678')}`);
+    expect(asked).not.toContain('number=');
+
+    await userEvent.click(screen.getAllByRole('button', { name: 'View progress' })[0]);
+    expect(screen.getByRole('list', { name: 'Order progress' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Back to your orders' }));
+    expect(screen.getByRole('heading', { name: 'Your orders' })).toBeInTheDocument();
+  });
+
+  it('keeps only the identifier the customer is currently entering', async () => {
+    setup(() => json(200, { data: result() }));
+    const number = screen.getByLabelText(/^Order number/);
+    const phone = screen.getByLabelText(/^Mobile number/);
+    await userEvent.type(number, 'ORD-000007');
+    await userEvent.type(phone, '0512345678');
+    expect(number).toHaveValue('');
+    expect(phone).toHaveValue('0512345678');
+  });
+
+  it('explains an unknown identifier without exposing anything else', async () => {
     setup(() => json(404, { error: { code: 'NOT_FOUND' } }));
-    await submit('ORD-000009', '0512345678');
+    await submitNumber('ORD-000009');
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'We cannot find an order with that number and mobile number.',
+      'We cannot find orders with that order number or mobile number.',
     );
   });
 
   it('validates before asking the API', async () => {
-    const m = setup(() => json(200, { data: ORDER }));
-    await submit('nonsense', '0512345678');
+    const m = setup(() => json(200, { data: result() }));
+    await submitNumber('nonsense');
     expect(m.mock.calls.some(([u]) => String(u).includes('/track'))).toBe(false);
     expect(await screen.findByRole('alert')).toBeInTheDocument();
   });
 
-  it('looks the order up straight away when the link carries both values', async () => {
+  it('looks the order up straight away when a link carries its number', async () => {
     search = new URLSearchParams('order=ORD-000007&phone=0512345678');
-    setup(() => json(200, { data: ORDER }));
+    const m = setup(() => json(200, { data: result() }));
     expect(await screen.findByText('ORD-000007')).toBeInTheDocument();
+    const asked = m.mock.calls.map(([u]) => String(u)).find((u) => u.includes('/track'));
+    expect(asked).not.toContain('phone=');
   });
 
   it('shows the parcel once it is on its way', async () => {
     setup(() =>
       json(200, {
-        data: {
-          ...ORDER,
-          shipment: {
-            carrier: 'Aramex',
-            trackingNumber: 'ARX-123456',
-            trackingUrl: 'https://carrier.test/ARX-123456',
-            shippedAt: '2026-10-14T06:00:00.000Z',
+        data: result([
+          {
+            ...ORDER,
+            shipment: {
+              carrier: 'Aramex',
+              trackingNumber: 'ARX-123456',
+              trackingUrl: 'https://carrier.test/ARX-123456',
+              shippedAt: '2026-10-14T06:00:00.000Z',
+            },
           },
-        },
+        ]),
       }),
     );
-    await submit('ORD-000007', '0512345678');
+    await submitNumber('ORD-000007');
     expect(await screen.findByText('On its way', { selector: 'p' })).toBeInTheDocument();
     expect(screen.getByText('Carrier: Aramex', { exact: false })).toBeInTheDocument();
     expect(screen.getByText('ARX-123456')).toBeInTheDocument();
@@ -145,8 +170,8 @@ describe('tracking an order', () => {
   });
 
   it('replaces the steps with one clear line for an order that stopped', async () => {
-    setup(() => json(200, { data: { ...ORDER, status: 'cancelled' } }));
-    await submit('ORD-000007', '0512345678');
+    setup(() => json(200, { data: result([{ ...ORDER, status: 'cancelled' }]) }));
+    await submitNumber('ORD-000007');
     expect(await screen.findByText('Cancelled')).toBeInTheDocument();
     expect(screen.getByText(/This order was cancelled/)).toBeInTheDocument();
     expect(screen.queryByText('Where your order is now')).not.toBeInTheDocument();

@@ -367,7 +367,7 @@ describe('idempotency and reading the order back', () => {
     expect((await s.place(FORM, 'bad key!')).status).toBe(400);
   });
 
-  it('shows the order again from the confirmation link, and by number + phone', async () => {
+  it('shows progress by order number or lists recent orders by phone', async () => {
     const s = shopper();
     await ok(await s.add(ids.red, 1));
     const order = await ok(await s.place(FORM), 201);
@@ -381,36 +381,35 @@ describe('idempotency and reading the order back', () => {
       (await request(app).get(`${CHECKOUT}/confirmation?token=${'x'.repeat(32)}`)).status,
     ).toBe(404);
 
-    // Tracking (P3.6) tells the customer where the order is — not everything the order holds.
-    const tracked = await ok(
-      await request(app).get(`${CHECKOUT}/track?number=${order.orderNo}&phone=0512345678`),
-    );
+    // A public order-number lookup returns progress, not basket/payment/customer details.
+    const tracked = await ok(await request(app).get(`${CHECKOUT}/track?number=${order.orderNo}`));
     expect(tracked).toMatchObject({
-      orderNo: order.orderNo,
-      status: 'pending',
-      customerName: 'Sara Ali',
-      city: 'Riyadh',
-      totals: { itemCount: order.totals.itemCount, total: order.totals.total },
-      payment: { method: 'cod', status: 'pending' },
+      lookup: 'number',
+      orders: [{ orderNo: order.orderNo, status: 'pending' }],
+      hasMore: false,
     });
-    expect(tracked.items.map((i) => i.name)).toEqual(order.items.map((i) => i.name));
-    for (const field of ['address', 'customer', 'note', 'customFields', 'id'])
-      expect(tracked).not.toHaveProperty(field);
-    // An Arabic-Indic order number and a 05… phone find the same order (digits are normalized).
+    for (const field of ['address', 'customer', 'items', 'totals', 'payment', 'note', 'id'])
+      expect(tracked.orders[0]).not.toHaveProperty(field);
+
+    // A phone lookup returns that customer's recent online orders newest first.
+    await ok(await s.add(ids.red, 1));
+    const newer = await ok(await s.place(FORM), 201);
+    const byPhone = await ok(await request(app).get(`${CHECKOUT}/track?phone=0512345678`));
+    expect(byPhone).toMatchObject({ lookup: 'phone', hasMore: false });
+    expect(byPhone.orders.map((o) => o.orderNo)).toEqual([newer.orderNo, order.orderNo]);
+
+    // Arabic-Indic digits normalize for either lookup mode.
     const arabicDigits = order.orderNo.replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
     expect(
-      (
-        await request(app).get(
-          `${CHECKOUT}/track?number=${encodeURIComponent(arabicDigits)}&phone=%2B966512345678`,
-        )
-      ).status,
+      (await request(app).get(`${CHECKOUT}/track?number=${encodeURIComponent(arabicDigits)}`))
+        .status,
     ).toBe(200);
-    expect(
-      (await request(app).get(`${CHECKOUT}/track?number=${order.orderNo}&phone=0599999999`)).status,
-    ).toBe(404);
+    expect((await request(app).get(`${CHECKOUT}/track?phone=0599999999`)).status).toBe(404);
+    expect((await request(app).get(`${CHECKOUT}/track?number=ORD-999999`)).status).toBe(404);
     expect((await request(app).get(`${CHECKOUT}/track?number=NOPE&phone=0512345678`)).status).toBe(
       400,
     );
+    expect((await request(app).get(`${CHECKOUT}/track`)).status).toBe(400);
 
     // Digital sales receipt lookup (for thermal receipt QR code redirection)
     const receipt = await ok(await request(app).get(`${CHECKOUT}/receipt/${order.orderNo}`));

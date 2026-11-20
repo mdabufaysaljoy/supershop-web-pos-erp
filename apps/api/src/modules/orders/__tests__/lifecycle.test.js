@@ -328,7 +328,7 @@ describe('notes the shop leaves itself', () => {
     const tracked = await ok(
       await request(app).get(`/api/v1/checkout/track?number=${order.orderNo}&phone=0512345678`),
     );
-    expect(tracked.notes).toBeUndefined();
+    expect(tracked.orders[0].notes).toBeUndefined();
     expect(JSON.stringify(tracked)).not.toContain('call first');
   });
 

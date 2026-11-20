@@ -124,6 +124,12 @@ export const shippingAddressSchema = z
  * @param {{ allowInternationalPhone?: boolean }} [opts] from settings
  */
 export function createCheckoutSchemas({ allowInternationalPhone = false } = {}) {
+  const trackingNumber = z
+    .string({ error: V.REQUIRED })
+    .trim()
+    .transform((v) => normalizeDigits(v).toUpperCase())
+    .pipe(z.string().regex(/^[A-Z]{3}-\d{4,10}$/, { error: V.CODE_INVALID }));
+
   return {
     /** POST /checkout — the whole guest form. Values are data: never translated (§5.7). */
     place: z
@@ -151,16 +157,18 @@ export function createCheckoutSchemas({ allowInternationalPhone = false } = {}) 
         attribution: attributionSchema.optional(),
       })
       .strict(),
-    /** GET /orders/track?number=&phone= (P3.6 uses the same pair). */
-    trackQuery: z.object({
-      number: z
-        .string({ error: V.REQUIRED })
-        .trim()
-        .transform((v) => normalizeDigits(v).toUpperCase())
-        .pipe(z.string().regex(/^[A-Z]{3}-\d{4,10}$/, { error: V.CODE_INVALID })),
-      phone: phone({ allowInternational: allowInternationalPhone }),
-      lang: z.enum(Object.values(LANGUAGES), { error: V.INVALID_TYPE }).optional(),
-    }),
+    /** GET /orders/track?number= OR ?phone= — either identifier can find delivery progress. */
+    trackQuery: z
+      .object({
+        number: optional(trackingNumber),
+        phone: optional(phone({ allowInternational: allowInternationalPhone })),
+        lang: z.enum(Object.values(LANGUAGES), { error: V.INVALID_TYPE }).optional(),
+      })
+      .superRefine((value, ctx) => {
+        if (value.number || value.phone) return;
+        for (const path of [['number'], ['phone']])
+          ctx.addIssue({ code: 'custom', path, message: V.REQUIRED });
+      }),
     idParam: z.object({ id: objectId }),
 
     // ---- admin lifecycle (P4.3) ----

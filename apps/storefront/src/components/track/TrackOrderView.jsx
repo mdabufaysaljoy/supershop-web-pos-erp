@@ -10,11 +10,7 @@ import { checkoutRequest, detailsToErrors } from '@/lib/checkout';
 import { fieldError } from '@/lib/fieldError';
 import { OrderTimeline } from './OrderTimeline';
 
-/**
- * "Where is my order?" — the order number plus the phone it was placed with. Both are needed, so a
- * stray order number alone reveals nothing; the answer is rendered in the browser only (never in
- * cached HTML) and the API returns delivery progress, not the whole order.
- */
+/** Public order progress by either order number or the phone used at checkout. */
 const schemas = createCheckoutSchemas();
 
 export function TrackOrderView() {
@@ -22,12 +18,14 @@ export function TrackOrderView() {
   const lang = useLang();
   const { fmt } = useCart();
   const params = useSearchParams();
+  const orderParam = params.get('order') ?? '';
   const [form, setForm] = useState({
-    number: params.get('order') ?? '',
-    phone: params.get('phone') ?? '',
+    number: orderParam,
+    phone: orderParam ? '' : (params.get('phone') ?? ''),
   });
   const [errors, setErrors] = useState({});
-  const [state, setState] = useState({ order: null, error: null, busy: false });
+  const [state, setState] = useState({ result: null, error: null, busy: false });
+  const [selected, setSelected] = useState(null);
   const autoRan = useRef(false);
 
   const lookup = useCallback(
@@ -42,14 +40,17 @@ export function TrackOrderView() {
         return;
       }
       setErrors({});
-      setState({ order: null, error: null, busy: true });
+      setSelected(null);
+      setState({ result: null, error: null, busy: true });
       try {
-        const query = new URLSearchParams({ number: parsed.data.number, phone: parsed.data.phone });
-        const order = await checkoutRequest('GET', `/track?${query}`, { lang });
-        setState({ order, error: null, busy: false });
+        const query = new URLSearchParams();
+        if (parsed.data.number) query.set('number', parsed.data.number);
+        if (parsed.data.phone) query.set('phone', parsed.data.phone);
+        const result = await checkoutRequest('GET', `/track?${query}`, { lang });
+        setState({ result, error: null, busy: false });
       } catch (err) {
         setState({
-          order: null,
+          result: null,
           busy: false,
           error:
             err.status === 404
@@ -65,9 +66,9 @@ export function TrackOrderView() {
     [lang],
   );
 
-  // A link from a confirmation email can carry both values and show the answer straight away.
+  // A confirmation or account link can carry either value and show the answer straight away.
   useEffect(() => {
-    if (autoRan.current || !form.number || !form.phone) return;
+    if (autoRan.current || (!form.number && !form.phone)) return;
     autoRan.current = true;
     void lookup(form);
   }, [form, lookup]);
@@ -77,7 +78,7 @@ export function TrackOrderView() {
   return (
     <div className="grid gap-8">
       <form
-        className="grid gap-4 rounded-xl border p-5 sm:grid-cols-2 sm:items-start"
+        className="grid gap-4 rounded-xl border p-5 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-start"
         onSubmit={(e) => {
           e.preventDefault();
           if (!state.busy) void lookup(form);
@@ -88,7 +89,6 @@ export function TrackOrderView() {
           label={t('track.orderNumber')}
           description={t('track.orderNumberHint', { prefix: ORDER.NUMBER_PREFIX })}
           error={fieldError(t, errors.number)}
-          required
         >
           <PlainTextInput
             dir="ltr"
@@ -96,25 +96,27 @@ export function TrackOrderView() {
             maxLength={20}
             placeholder={`${ORDER.NUMBER_PREFIX}000123`}
             value={form.number}
-            onChange={(e) => set({ number: e.target.value })}
+            onChange={(e) => set({ number: e.target.value, ...(e.target.value && { phone: '' }) })}
           />
         </FormField>
+        <span className="self-center text-center text-sm font-medium text-muted-foreground">
+          {t('track.or')}
+        </span>
         <FormField
           label={t('track.phone')}
           description={t('checkout.phoneHint')}
           error={fieldError(t, errors.phone)}
-          required
         >
           <PhoneInput
             autoComplete="tel"
             value={form.phone}
-            onChange={(e) => set({ phone: e.target.value })}
+            onChange={(e) => set({ phone: e.target.value, ...(e.target.value && { number: '' }) })}
           />
         </FormField>
         <button
           type="submit"
           disabled={state.busy}
-          className="h-11 rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground disabled:opacity-60 sm:col-span-2 sm:justify-self-start"
+          className="h-11 rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground disabled:opacity-60 sm:col-span-3 sm:justify-self-start"
         >
           {state.busy ? t('track.searching') : t('track.submit')}
         </button>
@@ -129,8 +131,62 @@ export function TrackOrderView() {
         </p>
       )}
 
-      {state.order && <TrackedOrder order={state.order} fmt={fmt} />}
+      {state.result?.lookup === 'phone' && !selected && (
+        <TrackedOrderList
+          result={state.result}
+          fmt={fmt}
+          onSelect={(order) => setSelected(order)}
+        />
+      )}
+      {state.result?.lookup === 'number' && (
+        <TrackedOrder order={state.result.orders[0]} fmt={fmt} />
+      )}
+      {selected && (
+        <div className="grid gap-4">
+          <button
+            type="button"
+            className="justify-self-start text-sm font-medium text-primary underline underline-offset-4"
+            onClick={() => setSelected(null)}
+          >
+            {t('track.backToOrders')}
+          </button>
+          <TrackedOrder order={selected} fmt={fmt} />
+        </div>
+      )}
     </div>
+  );
+}
+
+function TrackedOrderList({ result, fmt, onSelect }) {
+  const t = useT();
+  return (
+    <section className="grid gap-4" aria-live="polite">
+      <h2 className="text-xl font-semibold">{t('track.ordersTitle')}</h2>
+      <ul className="grid gap-3">
+        {result.orders.map((order) => (
+          <li
+            key={order.orderNo}
+            className="flex flex-wrap items-center justify-between gap-4 rounded-xl border p-4"
+          >
+            <div className="grid gap-1">
+              <p className="font-mono font-semibold">{order.orderNo}</p>
+              <p className="text-sm text-muted-foreground">
+                {t('track.placedOn', { date: fmt.date(order.placedAt) })}
+              </p>
+              <p className="text-sm font-medium">{t(`account.orders.status.${order.status}`)}</p>
+            </div>
+            <button
+              type="button"
+              className="h-9 rounded-md border px-4 text-sm font-medium hover:bg-muted"
+              onClick={() => onSelect(order)}
+            >
+              {t('track.viewProgress')}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {result.hasMore && <p className="text-sm text-muted-foreground">{t('track.moreOrders')}</p>}
+    </section>
   );
 }
 
@@ -143,46 +199,12 @@ function TrackedOrder({ order, fmt }) {
         <h2 className="text-xl font-semibold">{order.orderNo}</h2>
         <p className="text-sm text-muted-foreground">
           {t('track.placedOn', { date: fmt.date(order.placedAt) })}
-          {order.city ? ` · ${order.city}` : ''}
         </p>
       </div>
 
       <OrderTimeline timeline={timeline} updatedAt={order.updatedAt} fmt={fmt} />
 
       {order.shipment && <ShipmentCard shipment={order.shipment} fmt={fmt} />}
-
-      <ul className="grid gap-3 rounded-xl border p-5">
-        {order.items.map((item) => (
-          <li
-            key={`${item.name}-${item.qty}`}
-            className="flex items-center justify-between gap-4 text-sm"
-          >
-            <span>
-              <span className="font-medium">{item.name}</span>
-              {item.options.length > 0 && (
-                <span className="block text-muted-foreground">
-                  {item.options.map((o) => `${o.name}: ${o.value}`).join(' · ')}
-                </span>
-              )}
-              <span className="block text-muted-foreground">
-                {t('account.orders.quantity', { count: item.qty })}
-              </span>
-            </span>
-            <span className="font-medium">{fmt.money(item.lineTotal)}</span>
-          </li>
-        ))}
-        <li className="flex items-center justify-between border-t pt-3 text-base font-semibold">
-          <span>{t('cart.total')}</span>
-          <span>{fmt.money(order.totals.total)}</span>
-        </li>
-      </ul>
-
-      <p className="text-sm text-muted-foreground">
-        {t('track.paymentLine', {
-          method: t(`checkout.methods.${order.payment.method}`),
-          status: t(`track.paymentStatus.${order.payment.status}`),
-        })}
-      </p>
     </section>
   );
 }

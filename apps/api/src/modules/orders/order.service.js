@@ -470,39 +470,33 @@ export async function getOrderByToken(token) {
 export const findOrderByConfirmationToken = async (token) =>
   token ? repo.findDocByConfirmationToken(sha256(token)) : null;
 
-/**
- * What the public tracking page shows (P3.6). Anyone holding an order number and the phone on it
- * sees enough to follow the delivery — and no more: no email, no street address, no custom-field
- * answers. The person already knows the phone they typed, so it is not repeated back either.
- */
+/** Public tracking reveals delivery progress only, never basket, payment, customer or address. */
 export const toTrackingDto = (o) => ({
   orderNo: o.orderNo,
   status: o.status,
   placedAt: o.placedAt,
   updatedAt: o.updatedAt ?? o.placedAt,
-  customerName: o.customer.name,
-  deliveryMethod: o.deliveryMethod,
-  /** Enough to recognise the delivery, not enough to find the door. */
-  city: o.address?.city ?? null,
-  items: o.items.map((i) => ({
-    name: i.name,
-    options: i.options ?? [],
-    image: i.imageUrl ?? null,
-    qty: i.qty,
-    lineTotal: i.lineTotal,
-  })),
-  totals: { itemCount: o.totals.itemCount, total: o.totals.total },
-  currency: o.currency,
-  payment: { method: o.payment.method, label: o.payment.label ?? null, status: o.payment.status },
   /** The parcel, once there is one (P4.3): carrier and tracking, nothing internal. */
   shipment: latestShipment(o),
 });
 
-/** Tracking (P3.6): order number + the phone on the order. */
+const TRACKING_PHONE_LIMIT = 25;
+
+/** Tracking (P3.6): one order by number, or recent online orders by customer phone. */
 export async function trackOrder({ number, phone }) {
-  const order = await repo.findForTracking(number, phone);
-  if (!order) throw new NotFoundError('Order not found');
-  return toTrackingDto(order);
+  if (number) {
+    const order = await repo.findForTrackingByNumber(number);
+    if (!order) throw new NotFoundError('Order not found');
+    return { lookup: 'number', orders: [toTrackingDto(order)], hasMore: false };
+  }
+
+  const orders = await repo.listForTrackingByPhone(phone, TRACKING_PHONE_LIMIT + 1);
+  if (orders.length === 0) throw new NotFoundError('Orders not found');
+  return {
+    lookup: 'phone',
+    orders: orders.slice(0, TRACKING_PHONE_LIMIT).map(toTrackingDto),
+    hasMore: orders.length > TRACKING_PHONE_LIMIT,
+  };
 }
 
 /** Public Digital Sales Receipt for POS walk-ins and customers scanning QR code */

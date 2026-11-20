@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ORDER, trackingTimeline } from '../schemas/order.js';
+import { createCheckoutSchemas, ORDER, trackingTimeline } from '../schemas/order.js';
 
 /** P3.6 — what the customer sees on the tracking page for each status. */
 const states = (status) => trackingTimeline(status).steps.map((s) => s.state);
@@ -41,5 +41,19 @@ describe('trackingTimeline', () => {
       expect(timeline.steps).toHaveLength(ORDER.TRACKING_STEPS.length);
       expect(timeline.steps.filter((s) => s.state === 'current').length).toBeLessThanOrEqual(1);
     }
+  });
+});
+
+describe('tracking lookup validation', () => {
+  const query = createCheckoutSchemas().trackQuery;
+
+  it('accepts either an order number or a phone and normalizes both', () => {
+    expect(query.parse({ number: 'ord-٠٠٠١٢٣' })).toMatchObject({ number: 'ORD-000123' });
+    expect(query.parse({ phone: '0512345678' })).toMatchObject({ phone: '+966512345678' });
+  });
+
+  it('rejects a lookup with neither identifier', () => {
+    expect(query.safeParse({}).success).toBe(false);
+    expect(query.safeParse({ number: '', phone: '' }).success).toBe(false);
   });
 });

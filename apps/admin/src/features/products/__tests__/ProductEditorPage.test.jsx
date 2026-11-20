@@ -109,7 +109,7 @@ describe('Product editor', () => {
       [`GET /api/v1/products/${ID(11)}`]: () => json(200, { data: { ...PRODUCT, id: ID(11) } }),
     });
     await userEvent.type(await screen.findByLabelText(/^Product name/), 'Linen Shirt');
-    await userEvent.type(screen.getByLabelText('Default price'), '129');
+    await userEvent.type(screen.getByLabelText('Price for all variants'), '129');
     await userEvent.click(screen.getByRole('button', { name: 'Add option' }));
     await userEvent.type(screen.getByLabelText('Option name'), 'Color');
     const addValue = screen.getByLabelText('Add a value');
@@ -169,7 +169,7 @@ describe('Product editor', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Create product' }));
     expect(await screen.findByText(/Please fix \d+ field/)).toBeInTheDocument();
     // Named, so nobody hunts a long page for the one that is wrong.
-    expect(screen.getByText(/Product name/, { selector: 'span' })).toBeInTheDocument();
+    expect(screen.getByText(/Product name · Variants/, { selector: 'span' })).toBeInTheDocument();
   });
 
   it('shows what is being built, as the shop will see it', async () => {
@@ -178,10 +178,56 @@ describe('Product editor', () => {
     expect(screen.getByText('No price yet')).toBeInTheDocument();
 
     await userEvent.type(screen.getByLabelText(/^Product name/), 'Linen Shirt');
-    await userEvent.type(screen.getByLabelText('Default price'), '129');
+    await userEvent.type(screen.getByLabelText('Price for all variants'), '129');
     // The title bar and the summary both name it as soon as it is typed.
     await waitFor(() => expect(screen.getAllByText('Linen Shirt')).toHaveLength(2));
     expect(screen.getByText('SAR 129.00')).toBeInTheDocument();
+  });
+
+  it('prices every variant together while keeping a clear per-variant exception', async () => {
+    const { m } = setup(
+      `/products/${PRODUCT.id}`,
+      ['product.view', 'product.update', 'product.viewCost'],
+      {
+        [`PATCH /api/v1/products/${PRODUCT.id}`]: () => json(200, { data: PRODUCT }),
+      },
+    );
+    const shared = await screen.findByLabelText('Price for all variants');
+    expect(shared).toHaveValue('49.00');
+    expect(screen.getAllByText('Shared price')).toHaveLength(2);
+
+    await userEvent.clear(shared);
+    await userEvent.type(shared, '55');
+    await userEvent.click(screen.getByRole('button', { name: 'Apply to all 2 variants' }));
+    expect(screen.getByLabelText('Price for M')).toHaveValue('55');
+    expect(screen.getByLabelText('Price for L')).toHaveValue('55');
+    expect(screen.getByText('All variants use the shared price')).toBeInTheDocument();
+
+    await userEvent.clear(screen.getByLabelText('Price for L'));
+    await userEvent.type(screen.getByLabelText('Price for L'), '59');
+    expect(screen.getByText('1 variant has a custom price')).toBeInTheDocument();
+    expect(screen.getByText('Custom price')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(m.count(`PATCH /api/v1/products/${PRODUCT.id}`)).toBe(1));
+    expect(body(m, `PATCH /api/v1/products/${PRODUCT.id}`).variants).toEqual([
+      expect.objectContaining({ id: ID(20), price: 5500 }),
+      expect.objectContaining({ id: ID(21), price: 5900 }),
+    ]);
+  });
+
+  it('shows a live readiness checklist for the essential product information', async () => {
+    setup('/products/new', ['product.view', 'product.create']);
+    const readiness = await screen.findByRole('progressbar', { name: 'Product readiness' });
+    expect(readiness).toHaveAttribute('aria-valuenow', '0');
+    expect(screen.getByText('0 of 5 essentials ready')).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText(/^Product name/), 'Linen Shirt');
+    await userEvent.type(screen.getByLabelText('Price for all variants'), '129');
+    await userEvent.click(screen.getByRole('button', { name: 'Apply to all 1 variants' }));
+    await userEvent.type(screen.getByLabelText('SKU for Default'), 'LINEN-SHIRT');
+    expect(readiness).toHaveAttribute('aria-valuenow', '3');
+    expect(screen.getByText('3 of 5 essentials ready')).toBeInTheDocument();
   });
 
   it('client-side validation with the shared schema blocks the request', async () => {

@@ -10,6 +10,17 @@ import { validators } from '@supershop/shared';
 
 const money = (minor) => (minor == null ? '' : fromMinor(minor));
 
+/** The common editable price when every variant currently agrees; mixed prices have no default. */
+export function sharedVariantPrice(variants) {
+  if (!variants.length || variants.some((v) => !v.price)) return '';
+  const first = Number(variants[0].price);
+  return variants.every((v) => Number(v.price) === first) ? variants[0].price : '';
+}
+
+/** Apply one major-unit price to every row; a row may still be edited afterwards as an override. */
+export const applySharedVariantPrice = (variants, price) =>
+  variants.map((variant) => ({ ...variant, price }));
+
 export const emptyVariant = (extra = {}) => ({
   id: undefined,
   sku: '',
@@ -48,6 +59,18 @@ export function toForm(p) {
       defaultPrice: '',
     };
   }
+  const variants = p.variants.map((v) => ({
+    id: v.id,
+    sku: v.sku,
+    barcode: v.barcode ?? '',
+    optionValues: v.optionValues,
+    price: money(v.price),
+    compareAtPrice: money(v.compareAtPrice),
+    cost: 'cost' in v ? money(v.cost) : '',
+    imageIds: v.imageIds,
+    weightGrams: v.weightGrams == null ? '' : String(v.weightGrams),
+    isActive: v.isActive,
+  }));
   return {
     name: p.name.en,
     slug: p.slug,
@@ -65,23 +88,12 @@ export function toForm(p) {
       name: o.name.en,
       values: o.values.map((v) => ({ key: v.key, label: v.label.en, swatch: v.swatch ?? '' })),
     })),
-    variants: p.variants.map((v) => ({
-      id: v.id,
-      sku: v.sku,
-      barcode: v.barcode ?? '',
-      optionValues: v.optionValues,
-      price: money(v.price),
-      compareAtPrice: money(v.compareAtPrice),
-      cost: 'cost' in v ? money(v.cost) : '',
-      imageIds: v.imageIds,
-      weightGrams: v.weightGrams == null ? '' : String(v.weightGrams),
-      isActive: v.isActive,
-    })),
+    variants,
     customFields: p.customFields ?? {},
     seoTitle: p.seo?.title?.en ?? '',
     seoDescription: p.seo?.description?.en ?? '',
     skuPrefix: '',
-    defaultPrice: '',
+    defaultPrice: sharedVariantPrice(variants),
   };
 }
 

@@ -2,6 +2,7 @@ import { BarcodeInput, IntegerInput, MoneyInput } from '@supershop/ui';
 import { Images, ScanBarcode, WandSparkles } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import {
@@ -30,11 +31,11 @@ export function VariantTable({
   canViewCost,
   disabled,
   currency,
+  sharedPrice = '',
   productName = '',
   onGenerateBarcodes,
 }) {
   const { t } = useTranslation();
-  const [bulkPrice, setBulkPrice] = useState('');
   const [imagesFor, setImagesFor] = useState(null); // row index
   const [previewFor, setPreviewFor] = useState(null); // row index
   const [generating, setGenerating] = useState(false);
@@ -78,6 +79,8 @@ export function VariantTable({
     cell(i, field, BarcodeInput, { onScan: () => focusNext(field, i), className: 'min-w-36' });
   const rowLabel = (i) =>
     comboLabel(variants[i].optionValues, options) || t('products.variants.default');
+  const hasSharedPrice = sharedPrice !== '' && Number.isFinite(Number(sharedPrice));
+  const usesSharedPrice = (price) => hasSharedPrice && Number(price) === Number(sharedPrice);
 
   return (
     <div className="grid gap-3">
@@ -91,27 +94,6 @@ export function VariantTable({
           >
             <WandSparkles className="size-4" aria-hidden />
             {t('products.barcodes.generateMissing', { count: emptyBarcodeRows.length })}
-          </Button>
-        </div>
-      )}
-      {!disabled && variants.length > 1 && (
-        <div className="flex flex-wrap items-end gap-2">
-          <div className="w-40">
-            <MoneyInput
-              currency={currency}
-              value={bulkPrice}
-              aria-label={t('products.variants.bulkPrice')}
-              placeholder={t('products.variants.bulkPrice')}
-              onChange={(e) => setBulkPrice(e.target.value)}
-            />
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={!bulkPrice}
-            onClick={() => onChange(variants.map((v) => ({ ...v, price: bulkPrice })))}
-          >
-            {t('products.variants.applyToAll')}
           </Button>
         </div>
       )}
@@ -174,7 +156,33 @@ export function VariantTable({
                   )}
                 </div>
               </TableCell>
-              <TableCell>{cell(i, 'price', MoneyInput)}</TableCell>
+              <TableCell>
+                <div className="grid gap-1.5">
+                  {cell(i, 'price', MoneyInput)}
+                  {hasSharedPrice && (
+                    <div className="flex items-center gap-2">
+                      <Badge tone={usesSharedPrice(v.price) ? 'muted' : 'warn'}>
+                        {t(
+                          usesSharedPrice(v.price)
+                            ? 'products.variants.sharedPriceTag'
+                            : 'products.variants.customPriceTag',
+                        )}
+                      </Badge>
+                      {!disabled && !usesSharedPrice(v.price) && (
+                        <Button
+                          type="button"
+                          variant="link"
+                          size="sm"
+                          className="h-auto p-0 text-xs"
+                          onClick={() => set(i, { price: sharedPrice })}
+                        >
+                          {t('products.variants.resetPrice')}
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </TableCell>
               <TableCell>{cell(i, 'compareAtPrice', MoneyInput)}</TableCell>
               {canViewCost && <TableCell>{cell(i, 'cost', MoneyInput)}</TableCell>}
               <TableCell>{cell(i, 'weightGrams', IntegerInput, { maxLength: 7 })}</TableCell>

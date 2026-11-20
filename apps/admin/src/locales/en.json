@@ -1064,6 +1064,21 @@
       "customFieldsHint": "The extra fields this shop keeps on its products.",
       "seoHint": "How the product reads on Google. Leave it empty and the name and description are used."
     },
+    "editor": {
+      "createHint": "Build the product in guided steps, then publish when every essential is ready.",
+      "editHint": "Update the product, its selling options and storefront details from one workspace.",
+      "readiness": "Product readiness",
+      "readinessSummary": "{{complete}} of {{total}} essentials ready",
+      "preview": "Storefront preview",
+      "previewHint": "A quick check of what customers will see.",
+      "checks": {
+        "name": "Product name added",
+        "image": "Main image added",
+        "category": "Category selected",
+        "pricing": "Every variant is priced",
+        "sku": "Every variant has a SKU"
+      }
+    },
     "form": {
       "name": "Product name",
       "nameArabic": "Arabic name",
@@ -1125,8 +1140,18 @@
       "imagesFor": "Images for {{variant}} ({{count}})",
       "imagesTitle": "Images for {{variant}}",
       "imagesHint": "Pick the gallery images that show this variant. The first picked is its main image.",
-      "bulkPrice": "Price for all",
-      "applyToAll": "Apply to all variants",
+      "pricingEyebrow": "Fast pricing",
+      "pricingTitle": "Set one price, then adjust exceptions",
+      "pricingHint": "Enter the standard price once and apply it to every color, size or other combination. You can still edit any row below for a specific variant.",
+      "sharedPrice": "Price for all variants",
+      "sharedPriceHint": "New combinations inherit this price.",
+      "applySharedPrice": "Apply to all {{count}} variants",
+      "sharedPriceApplied": "All variants use the shared price",
+      "customPrices_one": "{{count}} variant has a custom price",
+      "customPrices_other": "{{count}} variants have custom prices",
+      "sharedPriceTag": "Shared price",
+      "customPriceTag": "Custom price",
+      "resetPrice": "Use shared price",
       "skuPrefix": "SKU prefix",
       "skuPrefixHint": "New variants get SKUs like PREFIX-RED-M. Defaults to the product name.",
       "defaultPrice": "Default price",

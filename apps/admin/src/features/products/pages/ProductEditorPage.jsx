@@ -1,7 +1,14 @@
 import { createProductSchemas, PERMISSIONS as P, PRODUCT } from '@supershop/shared';
 import { validators } from '@supershop/shared';
 import { FormField, MoneyInput, PlainTextArea, PlainTextInput, SlugInput } from '@supershop/ui';
-import { ArrowLeft, Image as ImageIcon } from 'lucide-react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  CircleDashed,
+  Image as ImageIcon,
+  Layers3,
+  Sparkles,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useBlocker, useNavigate, useParams } from 'react-router';
@@ -25,7 +32,7 @@ import { EditorSection } from '../components/EditorSection';
 import { GalleryEditor } from '../components/GalleryEditor';
 import { OptionsEditor } from '../components/OptionsEditor';
 import { VariantTable } from '../components/VariantTable';
-import { syncVariants, toForm, toPayload } from '../form';
+import { applySharedVariantPrice, syncVariants, toForm, toPayload } from '../form';
 import { products, useGenerateBarcodes, useProduct } from '../resource';
 import { STATUS_TONE } from '../status';
 
@@ -167,9 +174,29 @@ function ProductForm({ product }) {
   const hasCustomValues = Object.values(form.customFields ?? {}).some(
     (v) => v !== '' && v != null && !(Array.isArray(v) && v.length === 0),
   );
+  const hasSharedPrice = form.defaultPrice !== '' && Number(form.defaultPrice) > 0;
+  const customPriceCount = hasSharedPrice
+    ? form.variants.filter((variant) => Number(variant.price) !== Number(form.defaultPrice)).length
+    : 0;
+  const readiness = [
+    { key: 'name', ready: Boolean(form.name.trim()) },
+    { key: 'image', ready: form.images.length > 0 },
+    { key: 'category', ready: form.categoryIds.length > 0 },
+    {
+      key: 'pricing',
+      ready:
+        form.variants.length > 0 && form.variants.every((variant) => Number(variant.price) > 0),
+    },
+    {
+      key: 'sku',
+      ready:
+        form.variants.length > 0 && form.variants.every((variant) => variant.sku.trim().length > 0),
+    },
+  ];
+  const readyCount = readiness.filter((item) => item.ready).length;
 
   return (
-    <form className="grid gap-6" onSubmit={submit} noValidate>
+    <form className="mx-auto grid w-full max-w-[1600px] gap-6" onSubmit={submit} noValidate>
       {/*
         The bar stays put: a product is a long page, and the way out of it (Save) should not be
         somewhere above the fold. It also carries the state of the form — what this is, whether it
@@ -195,6 +222,9 @@ function ProductForm({ product }) {
             )}
             {dirty && <Badge tone="warn">{t('products.unsavedBadge')}</Badge>}
           </h1>
+          <p className="text-sm text-muted-foreground">
+            {t(isNew ? 'products.editor.createHint' : 'products.editor.editHint')}
+          </p>
         </div>
         {canEdit && (
           <div className="flex items-center gap-2">
@@ -216,7 +246,7 @@ function ProductForm({ product }) {
       )}
       {!canEdit && <Alert>{t('products.readOnly')}</Alert>}
 
-      <fieldset disabled={!canEdit} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <fieldset disabled={!canEdit} className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="grid min-w-0 content-start gap-6">
           <EditorSection
             step={1}
@@ -290,7 +320,7 @@ function ProductForm({ product }) {
             description={t('products.options.description')}
           >
             {canEdit && (
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="max-w-md">
                 <FormField
                   label={t('products.variants.skuPrefix')}
                   description={t('products.variants.skuPrefixHint')}
@@ -300,16 +330,6 @@ function ProductForm({ product }) {
                     maxLength={24}
                     dir="ltr"
                     onChange={set('skuPrefix')}
-                  />
-                </FormField>
-                <FormField
-                  label={t('products.variants.defaultPrice')}
-                  description={t('products.variants.defaultPriceHint')}
-                >
-                  <MoneyInput
-                    currency="SAR"
-                    value={form.defaultPrice}
-                    onChange={set('defaultPrice')}
                   />
                 </FormField>
               </div>
@@ -329,6 +349,57 @@ function ProductForm({ product }) {
             description={t('products.variants.description')}
           >
             {err('variants') && <p className="text-sm text-destructive">{err('variants')}</p>}
+            <div className="grid gap-4 rounded-xl border bg-muted/30 p-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-end">
+              <div className="grid gap-2">
+                <div className="flex items-center gap-2 text-primary">
+                  <Sparkles className="size-4" aria-hidden />
+                  <span className="text-xs font-semibold tracking-wide uppercase">
+                    {t('products.variants.pricingEyebrow')}
+                  </span>
+                </div>
+                <h3 className="text-base font-semibold">{t('products.variants.pricingTitle')}</h3>
+                <p className="max-w-2xl text-sm text-muted-foreground">
+                  {t('products.variants.pricingHint')}
+                </p>
+                {hasSharedPrice && (
+                  <div>
+                    <Badge tone={customPriceCount ? 'warn' : 'ok'}>
+                      {t(
+                        customPriceCount
+                          ? 'products.variants.customPrices'
+                          : 'products.variants.sharedPriceApplied',
+                        { count: customPriceCount },
+                      )}
+                    </Badge>
+                  </div>
+                )}
+              </div>
+              <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-1">
+                <FormField
+                  label={t('products.variants.sharedPrice')}
+                  description={t('products.variants.sharedPriceHint')}
+                >
+                  <MoneyInput
+                    currency="SAR"
+                    value={form.defaultPrice}
+                    onChange={set('defaultPrice')}
+                  />
+                </FormField>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={!hasSharedPrice}
+                  onClick={() =>
+                    patch({
+                      variants: applySharedVariantPrice(form.variants, form.defaultPrice),
+                    })
+                  }
+                >
+                  <Layers3 className="size-4" aria-hidden />
+                  {t('products.variants.applySharedPrice', { count: form.variants.length })}
+                </Button>
+              </div>
+            </div>
             <VariantTable
               variants={form.variants}
               options={form.options}
@@ -337,6 +408,7 @@ function ProductForm({ product }) {
               canViewCost={canViewCost}
               disabled={!canEdit}
               currency="SAR"
+              sharedPrice={form.defaultPrice}
               productName={form.name}
               onGenerateBarcodes={canEdit ? generateBarcodes : undefined}
               onChange={(variants) => patch({ variants })}
@@ -404,13 +476,61 @@ function ProductForm({ product }) {
           </EditorSection>
         </div>
 
-        <aside className="grid content-start gap-6 lg:sticky lg:top-32">
+        <aside className="grid content-start gap-6 xl:sticky xl:top-32">
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <h2>{t('products.editor.readiness')}</h2>
+              </CardTitle>
+              <p className="text-sm text-muted-foreground">
+                {t('products.editor.readinessSummary', {
+                  complete: readyCount,
+                  total: readiness.length,
+                })}
+              </p>
+            </CardHeader>
+            <CardContent className="grid gap-4">
+              <div
+                role="progressbar"
+                aria-label={t('products.editor.readiness')}
+                aria-valuemin={0}
+                aria-valuemax={readiness.length}
+                aria-valuenow={readyCount}
+                className="h-2 overflow-hidden rounded-full bg-muted"
+              >
+                <div
+                  className="h-full rounded-full bg-primary transition-[width]"
+                  style={{ width: `${(readyCount / readiness.length) * 100}%` }}
+                />
+              </div>
+              <ul className="grid gap-2.5 text-sm">
+                {readiness.map((item) => (
+                  <li key={item.key} className="flex items-center gap-2">
+                    {item.ready ? (
+                      <CheckCircle2 className="size-4 shrink-0 text-emerald-600" aria-hidden />
+                    ) : (
+                      <CircleDashed className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                    )}
+                    <span className={item.ready ? undefined : 'text-muted-foreground'}>
+                      {t(`products.editor.checks.${item.key}`)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
           {/*
             What is being built, as the shop will see it: the first picture, the name, what it
             costs and how many ways it comes. It is the one place on this page that answers
             "is this right?" without reading every field.
           */}
           <Card>
+            <CardHeader>
+              <CardTitle>
+                <h2>{t('products.editor.preview')}</h2>
+              </CardTitle>
+              <p className="text-sm text-muted-foreground">{t('products.editor.previewHint')}</p>
+            </CardHeader>
             <CardContent className="grid gap-3 pt-0">
               <div className="flex items-center gap-3">
                 {form.images[0]?.url ? (

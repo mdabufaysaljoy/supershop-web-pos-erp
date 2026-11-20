@@ -1,6 +1,15 @@
 import { createProductSchemas } from '@supershop/shared';
 import { describe, expect, it } from 'vitest';
-import { combinations, comboLabel, emptyVariant, syncVariants, toForm, toPayload } from '../form';
+import {
+  applySharedVariantPrice,
+  combinations,
+  comboLabel,
+  emptyVariant,
+  sharedVariantPrice,
+  syncVariants,
+  toForm,
+  toPayload,
+} from '../form';
 
 const options = [
   {
@@ -84,6 +93,18 @@ describe('variant matrix', () => {
     expect(r.variants).toEqual([expect.objectContaining({ id: 'v', sku: 'A', optionValues: {} })]);
     expect(combinations([])).toEqual([{}]);
   });
+
+  it('applies a shared price without preventing a later per-variant override', () => {
+    const priced = applySharedVariantPrice(
+      [emptyVariant({ price: '10' }), emptyVariant({ price: '12' })],
+      '15.50',
+    );
+    expect(priced.map((variant) => variant.price)).toEqual(['15.50', '15.50']);
+    expect(sharedVariantPrice(priced)).toBe('15.50');
+
+    priced[1] = { ...priced[1], price: '17' };
+    expect(sharedVariantPrice(priced)).toBe('');
+  });
 });
 
 const C = '64b000000000000000000001';
@@ -159,6 +180,7 @@ describe('payload', () => {
       seo: { title: { en: 'T' }, description: { en: '' } },
     };
     const payload = toPayload(toForm(api), { canViewCost: true, defs: [] });
+    expect(toForm(api).defaultPrice).toBe('49.00');
     expect(payload).toMatchObject({
       slug: 'tee',
       supplierId: S,

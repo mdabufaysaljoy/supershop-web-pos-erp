@@ -165,7 +165,7 @@ export function ProductCard({ product: p, priority = false }) {
       </div>
 
       <div className="relative z-10 mt-3 pt-2">
-        <div className="grid grid-cols-[1fr_auto] gap-1.5">
+        <div className="grid grid-cols-1 gap-1.5 xl:grid-cols-[minmax(0,1fr)_auto]">
           {p.defaultVariantId ? (
             <>
               <button
@@ -173,14 +173,14 @@ export function ProductCard({ product: p, priority = false }) {
                 disabled={busy || out}
                 onClick={() => quickAdd(false)}
                 aria-label={t('catalog.addNamed', { name: p.name })}
-                className="flex h-9 items-center justify-center gap-1.5 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground shadow-xs transition-all hover:bg-primary/95 hover:shadow-md disabled:opacity-50"
+                className="flex h-9 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground shadow-xs transition-all hover:bg-primary/95 hover:shadow-md disabled:opacity-50"
               >
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="2"
-                  className="size-3.5"
+                  className="size-3.5 shrink-0"
                   aria-hidden="true"
                 >
                   <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
@@ -194,7 +194,7 @@ export function ProductCard({ product: p, priority = false }) {
                 disabled={busy || out}
                 onClick={() => quickAdd(true)}
                 aria-label={t('catalog.buyNamed', { name: p.name })}
-                className="flex h-9 items-center justify-center gap-1 rounded-md border border-border/80 bg-background px-3 text-xs font-semibold transition-all hover:bg-muted hover:border-foreground/30 disabled:opacity-50"
+                className="flex h-9 items-center justify-center gap-1 whitespace-nowrap rounded-md border border-border/80 bg-background px-3 text-xs font-semibold transition-all hover:bg-muted hover:border-foreground/30 disabled:opacity-50"
               >
                 <span aria-hidden="true">⚡</span>
                 {t('cart.buyNow')}
@@ -247,7 +247,7 @@ export function ProductCard({ product: p, priority = false }) {
 /** Responsive grid of cards; the first `eager` load eagerly (likely LCP). */
 export function ProductGrid({ products, eager = 4 }) {
   return (
-    <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
+    <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 xl:grid-cols-4">
       {products.map((p, i) => (
         <li key={p.id}>
           <ProductCard product={p} priority={i < eager} />

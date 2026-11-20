@@ -151,7 +151,7 @@ export function SiteNav({
         ];
 
   return (
-    <nav aria-label={label} className="mx-auto max-w-7xl px-4">
+    <nav aria-label={label} className="mx-auto max-w-[96rem] px-4">
       <ul className="-mb-px flex flex-wrap items-center gap-6 text-sm">
         {/* Render arranged items */}
         {cleanedItems.map((item) => {

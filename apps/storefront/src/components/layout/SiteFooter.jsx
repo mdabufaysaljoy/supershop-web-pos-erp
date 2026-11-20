@@ -102,7 +102,7 @@ export function SiteFooter({
 
   return (
     <footer className="mt-20 border-t border-border/80 bg-muted/40">
-      <div className="mx-auto max-w-7xl px-4 py-12 text-sm text-muted-foreground">
+      <div className="mx-auto max-w-[96rem] px-4 py-12 text-sm text-muted-foreground">
         {/* Top 5-Column Navigation Grid */}
         <div className="grid gap-8 sm:grid-cols-2 md:grid-cols-12 pb-10 border-b border-border/60">
           {/* Col 1: Brand & Store Info */}

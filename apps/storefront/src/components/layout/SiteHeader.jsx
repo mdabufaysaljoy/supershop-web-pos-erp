@@ -36,7 +36,7 @@ export function SiteHeader({
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/80 bg-background/90 shadow-xs backdrop-blur-md transition-all">
-      <div className="mx-auto grid max-w-7xl grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-3 px-4 py-3 md:grid-cols-[auto_minmax(0,36rem)_1fr_auto]">
+      <div className="mx-auto grid max-w-[96rem] grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-3 px-4 py-3 md:grid-cols-[auto_minmax(0,36rem)_1fr_auto]">
         <Link
           href={localizePath('/', lang)}
           className="group flex items-center gap-2.5 text-lg font-bold tracking-tight text-foreground transition-transform hover:opacity-95"
@@ -96,7 +96,7 @@ export function SiteHeader({
       />
       {header.showCategoryRow === false ? null : (
         <nav aria-label={t('nav.primary')} className="border-t border-border/50 bg-muted/30">
-          <div className="mx-auto max-w-7xl px-4 py-1.5">
+          <div className="mx-auto max-w-[96rem] px-4 py-1.5">
             <ul className="hide-scrollbar flex items-center gap-1.5 overflow-x-auto text-xs whitespace-nowrap sm:text-sm">
               <li>
                 <Link

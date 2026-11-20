@@ -140,6 +140,15 @@ describe('ProductCard', () => {
     expect(await screen.findByRole('dialog', { name: /Your cart/ })).toBeInTheDocument();
   });
 
+  it('keeps product actions readable on narrow cards', () => {
+    setup(RICE);
+    const add = screen.getByRole('button', { name: 'Add to cart: Basmati Rice' });
+    const buy = screen.getByRole('button', { name: 'Buy Basmati Rice' });
+    expect(add).toHaveClass('whitespace-nowrap');
+    expect(buy).toHaveClass('whitespace-nowrap');
+    expect(add.parentElement).toHaveClass('grid-cols-1', 'xl:grid-cols-[minmax(0,1fr)_auto]');
+  });
+
   it('"Buy now" adds and goes on to checkout without opening the mini-cart', async () => {
     const m = setup(RICE);
     await userEvent.click(screen.getByRole('button', { name: 'Buy Basmati Rice' }));

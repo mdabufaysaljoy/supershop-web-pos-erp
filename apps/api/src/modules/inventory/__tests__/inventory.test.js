@@ -344,12 +344,18 @@ describe('reads and scope', () => {
 
   it('lists levels in scope with search and low-stock filter', async () => {
     const all = await ok(await as('root').get('/api/v1/inventory/levels?sort=onHand'), 200);
-    expect(all.map((l) => [l.branch.code, l.variant.sku, l.onHand])).toEqual([
-      ['RUH', 'OX-RED', 3],
-      ['JED', 'OX-RED', 7],
-      ['RUH', 'RICE-5', 40],
-    ]);
-    expect(all[0]).toMatchObject({
+    expect(all).toHaveLength(6);
+    expect(all.map((l) => [l.branch.code, l.variant.sku, l.onHand])).toEqual(
+      expect.arrayContaining([
+        ['JED', 'OX-BLUE', 0],
+        ['RUH', 'OX-BLUE', 0],
+        ['JED', 'RICE-5', 0],
+        ['RUH', 'OX-RED', 3],
+        ['JED', 'OX-RED', 7],
+        ['RUH', 'RICE-5', 40],
+      ]),
+    );
+    expect(all.find((l) => l.branch.code === 'RUH' && l.variant.sku === 'OX-RED')).toMatchObject({
       threshold: 5,
       lowStockThreshold: null,
       isLow: true,
@@ -359,25 +365,50 @@ describe('reads and scope', () => {
     const picker = await ok(await as('clerk').get('/api/v1/inventory/branches'), 200);
     expect(picker.map((b) => b.code)).toEqual(['RUH']);
     const mine = await ok(await as('clerk').get('/api/v1/inventory/levels'), 200);
-    expect(mine.map((l) => l.branch.code)).toEqual(['RUH', 'RUH']);
+    expect(mine).toHaveLength(3);
+    expect(mine.every((l) => l.branch.code === 'RUH')).toBe(true);
     expect((await as('clerk').get(`/api/v1/inventory/levels?branchId=${ids.jed}`)).status).toBe(
       403,
     );
 
     const low = await ok(await as('root').get('/api/v1/inventory/levels?low=true'), 200);
-    expect(low.map((l) => l.onHand)).toEqual([3]);
+    expect(low).toHaveLength(4);
+    expect(low.every((l) => l.isLow)).toBe(true);
     const bySku = await ok(await as('root').get('/api/v1/inventory/levels?q=ric'), 200);
-    expect(bySku.map((l) => l.variant.sku)).toEqual(['RICE-5']);
+    expect(bySku).toHaveLength(2);
+    expect(bySku.every((l) => l.variant.sku === 'RICE-5')).toBe(true);
     const byName = await ok(
       await as('root').get('/api/v1/inventory/levels?q=oxford&branchId=' + ids.jed),
       200,
     );
-    expect(byName.map((l) => l.onHand)).toEqual([7]);
+    expect(byName.map((l) => l.onHand)).toEqual([0, 7]);
     const byBarcode = await ok(
       await as('root').get('/api/v1/inventory/levels?q=6281000000007'),
       200,
     );
-    expect(byBarcode).toHaveLength(1);
+    expect(byBarcode).toHaveLength(2);
+
+    const latest = await ok(
+      await as('root').post('/api/v1/products', {
+        name: 'Latest Low Stock Product',
+        variants: [{ sku: 'NEW-LOW', price: 2500 }],
+      }),
+    );
+    const refreshed = await ok(
+      await as('root').get(`/api/v1/inventory/levels?branchId=${ids.ruh}&limit=200`),
+      200,
+    );
+    expect(refreshed).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          onHand: 0,
+          isLow: true,
+          isOut: true,
+          variant: expect.objectContaining({ id: latest.variants[0].id, sku: 'NEW-LOW' }),
+        }),
+      ]),
+    );
+    expect(await StockMovement.countDocuments({ variantId: latest.variants[0].id })).toBe(0);
 
     const variant = await as('clerk').get(`/api/v1/inventory/variants/${ids.red}/levels`);
     expect(variant.body).toMatchObject({ meta: { total: 3 } });

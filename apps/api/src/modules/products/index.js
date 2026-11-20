@@ -16,6 +16,7 @@ export {
   getPublicCards,
   getVariantSummaries,
   iterateProducts,
+  listStockableVariantRefs,
   matchVariantIds,
   productIdBatches,
   publishCostChanges,

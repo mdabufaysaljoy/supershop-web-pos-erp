@@ -12,7 +12,12 @@ import {
   listBranchOptions,
   listOnlineBranchIds,
 } from '../branches/index.js';
-import { findStockableVariants, getVariantSummaries, matchVariantIds } from '../products/index.js';
+import {
+  findStockableVariants,
+  getVariantSummaries,
+  listStockableVariantRefs,
+  matchVariantIds,
+} from '../products/index.js';
 import { getSetting } from '../settings/index.js';
 import { getStaffNames } from '../staff/index.js';
 import * as repo from './inventory.repo.js';
@@ -402,11 +407,43 @@ const page = (q) => ({
 });
 const meta = (q, total) => ({ page: q.page, limit: q.limit, total });
 
+/** Makes never-moved variants visible as zero stock without inventing a ledger movement. */
+async function ensureVisibleLevelRows(
+  actor,
+  { branchId, productId, variantId, matchedVariantIds },
+) {
+  const [variants, branches] = await Promise.all([
+    listStockableVariantRefs({
+      ...(matchedVariantIds && { variantIds: matchedVariantIds }),
+      ...(variantId && { variantIds: [variantId] }),
+      ...(productId && { productId }),
+    }),
+    branchId ? Promise.resolve([{ id: branchId }]) : listBranchOptions(actor),
+  ]);
+  await repo.ensureLevelRows(
+    variants.flatMap((variant) =>
+      branches.map((branch) => ({
+        variantId: oid(variant.variantId),
+        productId: oid(variant.productId),
+        branchId: oid(branch.id),
+      })),
+    ),
+  );
+}
+
 export async function listLevels(actor, query) {
-  const and = [actor.branchFilter('branchId', query.branchId ?? null)];
+  const branchFilter = actor.branchFilter('branchId', query.branchId ?? null);
+  const matchedVariantIds = query.q ? await matchVariantIds(query.q) : null;
+  await ensureVisibleLevelRows(actor, {
+    branchId: query.branchId,
+    productId: query.productId,
+    variantId: query.variantId,
+    matchedVariantIds,
+  });
+  const and = [branchFilter];
   if (query.variantId) and.push({ variantId: oid(query.variantId) });
   if (query.productId) and.push({ productId: oid(query.productId) });
-  if (query.q) and.push({ variantId: { $in: await matchVariantIds(query.q) } });
+  if (matchedVariantIds) and.push({ variantId: { $in: matchedVariantIds } });
   if (query.low)
     and.push({
       $expr: { $lte: ['$onHand', { $ifNull: ['$lowStockThreshold', fallbackThreshold()] }] },
@@ -417,6 +454,7 @@ export async function listLevels(actor, query) {
 
 /** One variant in every branch the actor can see (+ total). */
 export async function variantLevels(actor, variantId) {
+  await ensureVisibleLevelRows(actor, { variantId });
   const levels = await repo.findLevels({ variantId: oid(variantId), ...actor.branchFilter() });
   const items = await levelDtos(actor, levels);
   items.sort((a, b) => (a.branch?.code ?? '').localeCompare(b.branch?.code ?? ''));

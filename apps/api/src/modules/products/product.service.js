@@ -801,6 +801,24 @@ export async function findStockableVariants(ids) {
   );
 }
 
+/** All non-deleted variant/product references used to initialise zero stock-level cache rows. */
+export async function listStockableVariantRefs({ variantIds, productId } = {}) {
+  const variants = await repo.findVariantRefsForStock({ variantIds, productId });
+  if (!variants.length) return [];
+  const products = await repo.findProductsByIds([
+    ...new Set(variants.map((variant) => String(variant.productId))),
+  ]);
+  const liveProducts = new Set(
+    products.filter((product) => !product.deletedAt).map((product) => String(product._id)),
+  );
+  return variants
+    .filter((variant) => liveProducts.has(String(variant.productId)))
+    .map((variant) => ({
+      variantId: String(variant._id),
+      productId: String(variant.productId),
+    }));
+}
+
 /**
  * Display data for stock screens, deleted variants included (history).
  * `options` = the variant's option values as `{ name, value }` LocalizedStrings (e.g. Color: Red).

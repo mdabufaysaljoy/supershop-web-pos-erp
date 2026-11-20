@@ -145,6 +145,15 @@ export const listPublicSlugs = (skip, limit) =>
 // ---------- inventory lookups ----------
 /** Variants by id, deleted included (the stock ledger keeps referring to them). */
 export const findVariantsByIds = (ids) => Variant.find({ _id: { $in: ids } }).lean();
+export const findVariantRefsForStock = ({ variantIds, productId } = {}) =>
+  Variant.find(
+    {
+      ...ACTIVE,
+      ...(variantIds && { _id: { $in: variantIds } }),
+      ...(productId && { productId }),
+    },
+    { _id: 1, productId: 1 },
+  ).lean();
 export const findProductsByIds = (ids) =>
   Product.find(
     { _id: { $in: ids } },

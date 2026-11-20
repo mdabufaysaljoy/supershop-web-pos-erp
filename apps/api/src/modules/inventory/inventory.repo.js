@@ -49,6 +49,33 @@ export const findLevel = (variantId, branchId, session) =>
   StockLevel.findOne({ variantId, branchId }, null, opts(session)).lean();
 export const findLevels = (filter, session) => StockLevel.find(filter, null, opts(session)).lean();
 
+/**
+ * Creates missing zero-balance cache rows without changing an existing quantity. No movement is
+ * written because zero is the sum of an empty ledger; all later changes still use `changeLevel`.
+ */
+export async function ensureLevelRows(rows) {
+  const chunkSize = 1000;
+  for (let offset = 0; offset < rows.length; offset += chunkSize) {
+    await StockLevel.bulkWrite(
+      rows.slice(offset, offset + chunkSize).map(({ variantId, productId, branchId }) => ({
+        updateOne: {
+          filter: { variantId, branchId },
+          update: {
+            $setOnInsert: {
+              productId,
+              onHand: 0,
+              lowStockThreshold: null,
+              lastMovementAt: null,
+            },
+          },
+          upsert: true,
+        },
+      })),
+      { ordered: false },
+    );
+  }
+}
+
 export async function listLevels(filter, { sort, skip, limit }) {
   const [items, total] = await Promise.all([
     StockLevel.find(filter)
@@ -129,7 +156,14 @@ export const levelsIn = (variantIds, branchIds, session) =>
 /** Anything recorded for a branch (blocks deleting it). */
 export const countBranchRecords = async (branchId) =>
   (await StockOperation.countDocuments({ $or: [{ branchId }, { toBranchId: branchId }] })) +
-  (await StockLevel.countDocuments({ branchId }));
+  (await StockLevel.countDocuments({
+    branchId,
+    $or: [
+      { onHand: { $ne: 0 } },
+      { lowStockThreshold: { $ne: null } },
+      { lastMovementAt: { $ne: null } },
+    ],
+  }));
 
 /** Count low stock and out of stock items for inventory health KPIs. */
 export async function countStockHealth(branchFilter = {}, fallbackThreshold = 5) {

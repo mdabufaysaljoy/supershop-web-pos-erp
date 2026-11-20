@@ -84,9 +84,11 @@ export default async function LangLayout({ children, params }) {
       style={chrome.theme}
       suppressHydrationWarning
     >
-      <Script id="storefront-color-mode" strategy="beforeInteractive">
-        {COLOR_MODE_BOOTSTRAP}
-      </Script>
+      <head>
+        <Script id="storefront-color-mode" strategy="beforeInteractive">
+          {COLOR_MODE_BOOTSTRAP}
+        </Script>
+      </head>
       <body className="flex min-h-svh flex-col font-sans" suppressHydrationWarning>
         <a
           href="#main"

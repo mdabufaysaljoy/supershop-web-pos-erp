@@ -83,7 +83,16 @@ PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
 EOF
 chmod 0644 "${CRON_FILE}"
 
-# Step 6: Create application root directory
+# Step 6: Configure twice-daily certificate renewal
+echo "--> Step 6: Setting up certificate renewal..."
+cat << 'EOF' > /etc/cron.d/supershop-certbot
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
+17 3,15 * * * root cd /opt/supershop && ./tools/deploy/renew-ssl.sh >> /var/log/supershop-certbot.log 2>&1
+EOF
+chmod 0644 /etc/cron.d/supershop-certbot
+
+# Step 7: Create application root directory
 mkdir -p /opt/supershop
 echo "--> Application deployment directory created at /opt/supershop"
 

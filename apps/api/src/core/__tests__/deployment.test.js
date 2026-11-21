@@ -5,7 +5,7 @@ import { loadConfig } from '../config.js';
 
 const ROOT_DIR = path.resolve(import.meta.dirname, '../../../../../');
 
-describe('Production Deployment Hardening (P10.4)', () => {
+describe('Production Deployment Hardening (P10.25)', () => {
   it('all production Dockerfiles exist', () => {
     const files = [
       'apps/api/Dockerfile',
@@ -44,9 +44,11 @@ describe('Production Deployment Hardening (P10.4)', () => {
   it('nginx configuration files exist with security headers and caching', () => {
     const nginxConf = path.join(ROOT_DIR, 'tools/deploy/nginx/nginx.conf');
     const siteConf = path.join(ROOT_DIR, 'tools/deploy/nginx/conf.d/supershop.conf');
+    const bootstrapConf = path.join(ROOT_DIR, 'tools/deploy/nginx/conf.d/bootstrap.conf');
 
     expect(fs.existsSync(nginxConf)).toBe(true);
     expect(fs.existsSync(siteConf)).toBe(true);
+    expect(fs.existsSync(bootstrapConf)).toBe(true);
 
     const siteContent = fs.readFileSync(siteConf, 'utf8');
     expect(siteContent).toContain('upstream api_backend');
@@ -55,6 +57,15 @@ describe('Production Deployment Hardening (P10.4)', () => {
     expect(siteContent).toContain('Strict-Transport-Security');
     expect(siteContent).toContain('X-Content-Type-Options');
     expect(siteContent).toContain('location /media/');
+    expect(siteContent).toContain('server_name sijdasupershop.com;');
+    expect(siteContent).toContain('server_name admin.sijdasupershop.com;');
+    expect(siteContent).toContain('server_name api.sijdasupershop.com;');
+    expect(siteContent).not.toContain('server_name _;');
+
+    const bootstrapContent = fs.readFileSync(bootstrapConf, 'utf8');
+    expect(bootstrapContent).toContain('location /.well-known/acme-challenge/');
+    expect(bootstrapContent).toContain('location = /nginx-health');
+    expect(bootstrapContent).not.toContain('listen 443');
   });
 
   it('deployment scripts exist and are executable', () => {
@@ -62,6 +73,7 @@ describe('Production Deployment Hardening (P10.4)', () => {
       'tools/deploy/vps-setup.sh',
       'tools/deploy/deploy.sh',
       'tools/deploy/init-ssl.sh',
+      'tools/deploy/renew-ssl.sh',
     ];
 
     for (const script of scripts) {
@@ -103,6 +115,22 @@ describe('Production Deployment Hardening (P10.4)', () => {
     expect(loaded.TRUST_PROXY).toBe(1);
     expect(loaded.MEDIA_STORAGE).toBe('local');
     expect(loaded.API_PORT).toBe(4000);
+    expect(loaded.API_PUBLIC_URL).toBe('https://api.sijdasupershop.com');
+    expect(loaded.STOREFRONT_URL).toBe('https://sijdasupershop.com');
+    expect(loaded.ADMIN_URL).toBe('https://admin.sijdasupershop.com');
+    expect(parsed.CORS_ORIGINS).toContain('https://admin.sijdasupershop.com');
+  });
+
+  it('deployment uses the production env file for Compose interpolation', () => {
+    const deploy = fs.readFileSync(path.join(ROOT_DIR, 'tools/deploy/deploy.sh'), 'utf8');
+    const initSsl = fs.readFileSync(path.join(ROOT_DIR, 'tools/deploy/init-ssl.sh'), 'utf8');
+    const compose = fs.readFileSync(path.join(ROOT_DIR, 'docker-compose.prod.yml'), 'utf8');
+
+    expect(deploy).toContain('docker compose --env-file "${ENV_FILE}"');
+    expect(initSsl).toContain('docker compose --env-file "${ENV_FILE}"');
+    expect(initSsl).toContain('bootstrap.conf');
+    expect(compose).toContain('API_INTERNAL_URL=${API_INTERNAL_URL:-http://api:4000}');
+    expect(compose).toContain('SITE_URL: ${SITE_URL}');
   });
 
   it('CI/CD deploy workflow exists and is properly structured', () => {

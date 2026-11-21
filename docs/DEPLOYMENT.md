@@ -1,178 +1,135 @@
-# Production Deployment Guide (VPS)
+# Production deployment with Docker
 
-Comprehensive guide for deploying and operating the Supershop platform on a virtual private server (e.g., Vultr, DigitalOcean, Hetzner, AWS EC2) using Docker Compose and Nginx reverse proxy.
+This deployment publishes:
 
----
+- Storefront: `https://sijdasupershop.com`
+- Admin panel: `https://admin.sijdasupershop.com`
+- API: `https://api.sijdasupershop.com/api/v1`
 
-## 1. System Architecture
+Nginx is the only public container. It terminates TLS and routes traffic to the private storefront, admin, and API containers. MongoDB and Redis are also private Docker services.
 
-```
-Internet (Ports 80 & 443)
-           │
-           ▼
-┌────────────────────────────────────────────────────────┐
-│             Nginx Reverse Proxy & SSL                  │
-│       (Certbot TLS, Gzip, Media Cache, Rate Limit)     │
-└──────┬──────────────────┬──────────────────┬───────────┘
-       │                  │                  │
-       ▼ /                ▼ /admin           ▼ /api/ & /media/
-┌──────────────┐   ┌──────────────┐   ┌──────────────────┐
-│  Storefront  │   │  Admin SPA   │   │  Node.js API     │
-│ Next.js SSR  │   │ Nginx Static │   │ Express Monolith │
-│  (Port 3000) │   │  (Port 80)   │   │   (Port 4000)    │
-└──────────────┘   └──────────────┘   └────────┬─────────┘
-                                               │
-                       ┌───────────────────────┴───────────────────────┐
-                       ▼                                               ▼
-       ┌───────────────────────────────┐               ┌───────────────────────────────┐
-       │       MongoDB 8.0             │               │       Redis 7.4-Alpine        │
-       │ Single-Node Replica Set (rs0) │               │   AOF + Noeviction (BullMQ)   │
-       │    (ACID Transactions)        │               │     (Caching & Queues)        │
-       └───────────────────────────────┘               └───────────────────────────────┘
-```
+## 1. Prepare DNS and the server
 
----
+Create these DNS `A` records, all pointing to the VPS public IPv4 address:
 
-## 2. Server Specifications & Sizing
+| Name                       | Value       |
+| -------------------------- | ----------- |
+| `sijdasupershop.com`       | `SERVER_IP` |
+| `admin.sijdasupershop.com` | `SERVER_IP` |
+| `api.sijdasupershop.com`   | `SERVER_IP` |
 
-| Workload Level                  | vCPU    | RAM   | NVMe SSD | Recommended Provider            |
-| :------------------------------ | :------ | :---- | :------- | :------------------------------ |
-| **Minimum / Staging**           | 2 cores | 4 GB  | 40 GB    | Vultr Cloud Compute ($20/mo)    |
-| **Production Standard**         | 4 cores | 8 GB  | 80 GB    | Vultr High Performance ($40/mo) |
-| **High Traffic / Retail Scale** | 8 cores | 16 GB | 160 GB   | Vultr Dedicated / Bare Metal    |
+Create matching `AAAA` records only if the VPS has working public IPv6. If a DNS proxy such as Cloudflare is used, select DNS-only mode until the first certificate has been issued. Confirm that ports 80 and 443 reach this server before continuing.
 
-**Operating System:** Ubuntu 22.04 LTS or 24.04 LTS (x86_64).
-
----
-
-## 3. Pre-Deployment: DNS Configuration
-
-Create DNS **A records** pointing to your server's public IPv4 address:
-
-- `example.com` → `SERVER_IP`
-- `admin.example.com` → `SERVER_IP`
-- `api.example.com` → `SERVER_IP`
-
----
-
-## 4. Step-by-Step Server Setup
-
-### Step 1: Provision the Host
-
-Log into the server via SSH as root and run the automated provisioning script:
+Recommended minimum: Ubuntu 22.04/24.04, 4 vCPU, 8 GB RAM, and 80 GB SSD.
 
 ```bash
-# Clone the repository to /opt/supershop
-git clone https://github.com/your-org/supershop.git /opt/supershop
+ssh root@SERVER_IP
+git clone YOUR_REPOSITORY_URL /opt/supershop
 cd /opt/supershop
-
-# Run the host provisioning script (configures Docker, UFW firewall, fail2ban, logrotate, and backup cron)
 sudo bash tools/deploy/vps-setup.sh
 ```
 
-### Step 2: Configure Production Environment Variables
+The setup script installs Docker, opens SSH/HTTP/HTTPS in UFW, configures log rotation, and installs backup and certificate-renewal cron jobs.
 
-Copy `.env.production.example` and generate required cryptographic secrets:
+## 2. Create the production environment
 
 ```bash
+cd /opt/supershop
 cp .env.production.example .env.production
+chmod 600 .env.production
 ```
 
-Generate 32-byte cryptographically secure keys:
+The example already contains the three production URLs. Edit `.env.production` and replace `SSL_EMAIL` with an inbox you monitor. Generate three different secrets:
 
 ```bash
-# Generate MASTER_KEY (32-byte base64 string)
-node -e "console.log('MASTER_KEY=' + require('crypto').randomBytes(32).toString('base64'))"
-
-# Generate JWT_ACCESS_SECRET
-node -e "console.log('JWT_ACCESS_SECRET=' + require('crypto').randomBytes(32).toString('base64'))"
-
-# Generate JWT_REFRESH_SECRET (must be distinct from access secret)
-node -e "console.log('JWT_REFRESH_SECRET=' + require('crypto').randomBytes(32).toString('base64'))"
+openssl rand -base64 32
+openssl rand -base64 32
+openssl rand -base64 32
 ```
 
-Edit `.env.production` and fill in:
+Put the three results into `MASTER_KEY`, `JWT_ACCESS_SECRET`, and `JWT_REFRESH_SECRET`. Do not reuse a value. Set a long initial `SEED_ADMIN_PASSWORD`; do not commit `.env.production` or send it to anyone.
 
-- `API_PUBLIC_URL`, `STOREFRONT_URL`, `ADMIN_URL`
-- `CORS_ORIGINS`
-- `DOMAINS` and `SSL_EMAIL`
-- The three generated secrets above.
-
-### Step 3: Initialize SSL Certificates
+Validate the Compose model before building:
 
 ```bash
-# Generates bootstrap certificates so Nginx can start
+docker compose --env-file .env.production -f docker-compose.prod.yml config --quiet
+```
+
+## 3. Build images, create containers, and enable HTTPS
+
+Run the TLS bootstrap once, after DNS has propagated:
+
+```bash
 bash tools/deploy/init-ssl.sh
 ```
 
-Then request real certificates from Let's Encrypt:
+This command builds the API, admin, and storefront images; starts their containers; temporarily starts an HTTP-only Nginx container; requests one Let's Encrypt certificate covering all three domains; and recreates Nginx with the HTTPS configuration.
+
+If testing the certificate flow repeatedly, set `CERT_STAGING=1` in `.env.production` first to avoid Let's Encrypt rate limits. Remove it and rerun the command once for the real certificate.
+
+Inspect the created images and containers:
 
 ```bash
-docker compose -f docker-compose.prod.yml up -d nginx
-
-docker compose -f docker-compose.prod.yml run --rm certbot certonly \
-  --webroot -w /var/www/certbot \
-  -d example.com -d admin.example.com -d api.example.com \
-  --email admin@example.com \
-  --agree-tos --no-eff-email
-
-docker compose -f docker-compose.prod.yml exec nginx nginx -s reload
+docker compose --env-file .env.production -f docker-compose.prod.yml images
+docker compose --env-file .env.production -f docker-compose.prod.yml ps
 ```
 
-### Step 4: Seed Database & Synchronize Indexes
+## 4. Create the initial administrator
+
+Run this once:
 
 ```bash
-# Seed initial roles and administrator account
-docker compose -f docker-compose.prod.yml run --rm api npm run seed
-
-# Synchronize database indexes across all collections
-docker compose -f docker-compose.prod.yml run --rm api npm run db:indexes
+docker compose --env-file .env.production -f docker-compose.prod.yml run --rm api npm run seed -w apps/api
 ```
 
-### Step 5: Deploy the Application
+After a successful seed, remove `SEED_ADMIN_PASSWORD` from `.env.production`. The existing administrator remains in the database.
 
-Run the zero-downtime deployment script:
+## 5. Verify production
 
 ```bash
+curl -fsS https://api.sijdasupershop.com/api/v1/health/ready
+curl -I https://sijdasupershop.com
+curl -I https://admin.sijdasupershop.com
+```
+
+Open both web applications in a browser and test admin login, a storefront product request, an uploaded image, and checkout before accepting live orders.
+
+## 6. Deploy updates
+
+```bash
+cd /opt/supershop
+git pull --ff-only
 bash tools/deploy/deploy.sh
 ```
 
----
+The deploy script always passes `.env.production` to Compose, rebuilds the images, synchronizes MongoDB indexes, recreates the application containers, and checks API/storefront health.
 
-## 5. Operations & Maintenance
+Useful commands:
 
-### Health Checks
+```bash
+# Follow logs
+docker compose --env-file .env.production -f docker-compose.prod.yml logs -f --tail=100
 
-- **API Liveness**: `curl -f http://localhost:4000/api/v1/health`
-- **API Readiness (DB + Redis)**: `curl -f http://localhost:4000/api/v1/health/ready`
-- **Storefront**: `curl -f http://localhost:3000/`
+# Restart one service
+docker compose --env-file .env.production -f docker-compose.prod.yml restart api
 
-### Backups & Restores
+# Renew certificates manually (cron also runs this twice daily)
+bash tools/deploy/renew-ssl.sh
 
-- **Automated Backups**: Configured via `/etc/cron.d/supershop-backup` to run daily at 02:00 UTC.
-- **Manual Backup**:
-  ```bash
-  npm run ops:backup
-  ```
-  Archives are stored in `var/backups/` alongside a SHA-256 verification manifest.
-- **Manual Restore**:
-  ```bash
-  npm run ops:restore var/backups/backup_YYYYMMDD_HHMMSSZ.archive.gz -- --confirm
-  ```
+# Stop the stack without deleting database/media volumes
+docker compose --env-file .env.production -f docker-compose.prod.yml down
+```
 
-### Log Rotation
+Do not run `docker compose down -v` in production; `-v` deletes persistent MongoDB, Redis, media, and certificate volumes.
 
-- Container logs use Docker's `json-file` driver with automatic 20MB limit and 5-file retention.
-- Host logs are rotated daily by `/etc/logrotate.d/supershop` with 14-day retention.
+## 7. Backups
 
----
+The VPS setup installs a daily backup job at 02:00 UTC. Test backup and restore procedures before launch:
 
-## 6. Continuous Deployment (CI/CD)
+```bash
+cd /opt/supershop
+./tools/ops/backup.sh
+ls -lh var/backups
+```
 
-The GitHub Actions workflow in `.github/workflows/deploy.yml` deploys automatically to your VPS on push to the `main` branch.
-
-Set the following GitHub Repository Secrets:
-
-- `VPS_HOST`: IP address or domain name of your server.
-- `VPS_SSH_USER`: SSH username (e.g. `root` or dedicated deploy user).
-- `VPS_SSH_KEY`: Private SSH key for server access.
+Copy backups to a separate server or object-storage account. A backup stored only on the application VPS is not sufficient disaster recovery.

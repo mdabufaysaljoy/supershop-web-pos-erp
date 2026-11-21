@@ -24,7 +24,9 @@ COPY apps/storefront/ apps/storefront/
 
 # Build Next.js application
 ARG API_PUBLIC_URL=http://localhost:4000
+ARG SITE_URL=http://localhost:3000
 ENV API_PUBLIC_URL=${API_PUBLIC_URL}
+ENV SITE_URL=${SITE_URL}
 ENV NEXT_TELEMETRY_DISABLED=1
 
 RUN npm run build -w apps/storefront

@@ -3,7 +3,8 @@ import { ConfigError, DEV_ONLY_SECRETS, loadConfig } from '../config.js';
 
 const base = {
   NODE_ENV: 'development',
-  MONGO_URI: 'mongodb://127.0.0.1:27017/x?directConnection=true',
+  MONGO_URI:
+    'mongodb+srv://user:password@cluster.example.mongodb.net/x?retryWrites=true&w=majority',
   REDIS_URL: 'redis://127.0.0.1:6379',
   API_PUBLIC_URL: 'http://localhost:4000',
   STOREFRONT_URL: 'http://localhost:3000',
@@ -69,5 +70,15 @@ describe('loadConfig', () => {
     const c = loadConfig({ ...base, NODE_ENV: 'production' });
     expect(c.LOG_LEVEL).toBe('info');
     expect(c.LOG_PRETTY).toBe(false);
+  });
+
+  it('requires MongoDB Atlas in production', () => {
+    expect(() =>
+      loadConfig({
+        ...base,
+        NODE_ENV: 'production',
+        MONGO_URI: 'mongodb://127.0.0.1:27017/x?directConnection=true',
+      }),
+    ).toThrow(/MongoDB Atlas/);
   });
 });

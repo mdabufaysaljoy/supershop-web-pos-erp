@@ -6,8 +6,8 @@ import { logger } from './logger.js';
 mongoose.set('strictQuery', true);
 
 /**
- * Connects the default mongoose connection. Requires a replica set (transactions, CLAUDE.md §2.5);
- * dev uses the single-node replset from docker-compose.yml.
+ * Connects the default Mongoose connection. Atlas supplies the replica set required for
+ * transactions (CLAUDE.md §2.5) in development and production.
  * @param {string} [uri]
  */
 export async function connectDb(uri = config.MONGO_URI) {

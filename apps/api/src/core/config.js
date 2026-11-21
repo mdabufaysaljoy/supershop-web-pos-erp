@@ -114,6 +114,17 @@ const schema = z
       });
     }
     if (env.NODE_ENV !== 'production') return;
+    if (
+      !env.MONGO_URI.startsWith('mongodb+srv://') ||
+      env.MONGO_URI.includes('<') ||
+      env.MONGO_URI.includes('>')
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['MONGO_URI'],
+        message: 'production must use a configured MongoDB Atlas mongodb+srv:// connection string',
+      });
+    }
     for (const key of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET', 'MASTER_KEY']) {
       if (DEV_ONLY_SECRETS.includes(env[key])) {
         ctx.addIssue({

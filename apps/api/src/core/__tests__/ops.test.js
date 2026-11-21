@@ -35,9 +35,9 @@ describe('Database Ops Scripts (P10.3)', () => {
   it('backup.sh creates a valid compressed archive and manifest JSON', () => {
     const mongoUri =
       process.env.TEST_REAL_MONGO_URI ||
-      'mongodb://127.0.0.1:27017/supershop?directConnection=true';
+      'mongodb+srv://test:test@cluster.example.mongodb.net/supershop?retryWrites=true&w=majority';
 
-    // In environments without mongodump installed or real Mongo running (e.g. CI),
+    // In environments without mongodump installed or Atlas access (e.g. CI),
     // provide a lightweight mock binary that writes a valid gzip archive.
     const mockBinDir = path.join(TEST_BACKUP_DIR, 'mock-bin');
     fs.mkdirSync(mockBinDir, { recursive: true });

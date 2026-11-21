@@ -5,7 +5,7 @@ import { loadConfig } from '../config.js';
 
 const ROOT_DIR = path.resolve(import.meta.dirname, '../../../../../');
 
-describe('Production Deployment Hardening (P10.25)', () => {
+describe('Production Deployment Hardening (P10.27)', () => {
   it('all production Dockerfiles exist', () => {
     const files = [
       'apps/api/Dockerfile',
@@ -26,12 +26,12 @@ describe('Production Deployment Hardening (P10.25)', () => {
     expect(fs.existsSync(composePath)).toBe(true);
 
     const content = fs.readFileSync(composePath, 'utf8');
-    const requiredServices = ['mongo:', 'redis:', 'api:', 'admin:', 'storefront:', 'nginx:'];
+    const requiredServices = ['redis:', 'api:', 'admin:', 'storefront:', 'nginx:'];
     for (const svc of requiredServices) {
       expect(content).toContain(svc);
     }
 
-    const requiredVolumes = ['mongo-data:', 'redis-data:', 'media-data:', 'certbot-etc:'];
+    const requiredVolumes = ['redis-data:', 'media-data:', 'certbot-etc:'];
     for (const vol of requiredVolumes) {
       expect(content).toContain(vol);
     }
@@ -39,6 +39,14 @@ describe('Production Deployment Hardening (P10.25)', () => {
     // Verify log rotation is configured
     expect(content).toContain('max-size:');
     expect(content).toContain('max-file:');
+    expect(content).not.toContain('image: mongo:');
+    expect(content).not.toContain('mongo-data:');
+    expect(content).not.toContain('MONGO_URI=mongodb://mongo:');
+
+    const localCompose = fs.readFileSync(path.join(ROOT_DIR, 'docker-compose.yml'), 'utf8');
+    expect(localCompose).not.toContain('image: mongo:');
+    expect(localCompose).not.toContain('mongo-data:');
+    expect(localCompose).toContain('MongoDB is hosted by Atlas');
   });
 
   it('nginx configuration files exist with security headers and caching', () => {
@@ -105,6 +113,8 @@ describe('Production Deployment Hardening (P10.25)', () => {
     const testConfig = {
       ...parsed,
       NODE_ENV: 'production',
+      MONGO_URI:
+        'mongodb+srv://user:password@cluster.example.mongodb.net/supershop?retryWrites=true&w=majority',
       MASTER_KEY: Buffer.alloc(32, 1).toString('base64'),
       JWT_ACCESS_SECRET: 'access-secret-production-valid-length-32-chars-long',
       JWT_REFRESH_SECRET: 'refresh-secret-production-valid-length-32-chars-long',
@@ -119,6 +129,7 @@ describe('Production Deployment Hardening (P10.25)', () => {
     expect(loaded.STOREFRONT_URL).toBe('https://sijdasupershop.com');
     expect(loaded.ADMIN_URL).toBe('https://admin.sijdasupershop.com');
     expect(parsed.CORS_ORIGINS).toContain('https://admin.sijdasupershop.com');
+    expect(parsed.MONGO_URI).toMatch(/^mongodb\+srv:\/\//);
   });
 
   it('deployment uses the production env file for Compose interpolation', () => {
@@ -129,6 +140,8 @@ describe('Production Deployment Hardening (P10.25)', () => {
     expect(deploy).toContain('docker compose --env-file "${ENV_FILE}"');
     expect(initSsl).toContain('docker compose --env-file "${ENV_FILE}"');
     expect(initSsl).toContain('bootstrap.conf');
+    expect(deploy).not.toContain('exec -T mongo');
+    expect(initSsl).not.toContain('up -d mongo');
     expect(compose).toContain('API_INTERNAL_URL=${API_INTERNAL_URL:-http://api:4000}');
     expect(compose).toContain('SITE_URL: ${SITE_URL}');
   });

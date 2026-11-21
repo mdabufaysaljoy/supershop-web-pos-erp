@@ -502,17 +502,16 @@ npm run db:indexes
 
 Builds 51 critical compound indexes across `orders`, `products`, `variants`, `customers`, and `stock_movements`.
 
-### 16.2 Automated Production Backups
+### 16.2 Atlas Production Backups
 
-The backup utility creates point-in-time, compressed archives of MongoDB replica sets and Redis state:
+Enable scheduled backups and point-in-time recovery in MongoDB Atlas, then test a restore into a separate Atlas database. An operator can also create a portable compressed export with MongoDB Database Tools:
 
 ```bash
 # Execute full operational backup
 npm run ops:backup
 
-# Backups are created in /var/backups/supershop:
+# Backups are created in var/backups:
 # - mongodump archive with gzip compression
-# - redis BGSAVE snapshot (dump.rdb)
 # - sha256 checksum manifest
 # - automated pruning of backups older than 7 days
 ```

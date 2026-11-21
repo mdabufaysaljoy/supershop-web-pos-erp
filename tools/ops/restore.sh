@@ -8,15 +8,22 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 
-# Load .env if present
-if [ -f "${ROOT_DIR}/.env" ]; then
-  set -a
-  # shellcheck source=/dev/null
-  source <(grep -E '^[A-Za-z_][A-Za-z0-9_]*=' "${ROOT_DIR}/.env" | sed 's/\r$//')
-  set +a
-fi
+ENV_FILE="${ROOT_DIR}/.env.production"
+[ -f "${ENV_FILE}" ] || ENV_FILE="${ROOT_DIR}/.env"
 
-MONGO_URI="${MONGO_URI:-mongodb://127.0.0.1:27017/supershop?directConnection=true}"
+read_env() {
+  [ -f "${ENV_FILE}" ] || return 0
+  awk -F= -v key="$1" '$1 == key { sub(/^[^=]*=/, ""); print; exit }' "${ENV_FILE}" | tr -d '\r'
+}
+
+MONGO_URI="${MONGO_URI:-$(read_env MONGO_URI)}"
+case "${MONGO_URI}" in
+  mongodb+srv://*) ;;
+  *)
+    echo "Error: configure a MongoDB Atlas mongodb+srv:// MONGO_URI before restoring." >&2
+    exit 1
+    ;;
+esac
 
 usage() {
   echo "Usage: $0 <archive-file> [--confirm]"
@@ -56,7 +63,7 @@ if [ "${CONFIRM}" = false ]; then
     echo "======================================================================"
     echo "WARNING: This operation will drop and restore collections from:"
     echo "  ${ARCHIVE_PATH}"
-    echo "Target: ${MONGO_URI}"
+    echo "Target: the MongoDB Atlas database configured in ${ENV_FILE}"
     echo "======================================================================"
     read -r -p "Type 'RESTORE' to proceed: " input
     if [ "${input}" != "RESTORE" ]; then

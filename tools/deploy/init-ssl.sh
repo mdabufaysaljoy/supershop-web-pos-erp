@@ -57,7 +57,7 @@ echo "==> Building application images"
 "${COMPOSE[@]}" build api admin storefront
 
 echo "==> Starting application services"
-"${COMPOSE[@]}" up -d mongo redis api admin storefront
+"${COMPOSE[@]}" up -d redis api admin storefront
 
 echo "==> Starting the HTTP certificate bootstrap"
 NGINX_SITE_CONFIG=./tools/deploy/nginx/conf.d/bootstrap.conf \

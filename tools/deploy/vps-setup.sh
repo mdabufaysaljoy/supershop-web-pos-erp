@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # VPS Initial Server Provisioning Script for Supershop (P10.4)
-# Configures Ubuntu 22.04 / 24.04 LTS: Docker, UFW firewall, fail2ban, logrotate, and backup cron.
+# Configures Ubuntu 22.04 / 24.04 LTS: Docker, UFW firewall, fail2ban, and logrotate.
 # Run as root: sudo bash tools/deploy/vps-setup.sh
 # ==============================================================================
 set -euo pipefail
@@ -59,7 +59,7 @@ fi
 systemctl enable docker
 systemctl start docker
 
-# Step 4: Configure log rotation for application and backups
+# Step 4: Configure log rotation for application and certificate logs
 echo "--> Step 4: Configuring logrotate..."
 cat << 'EOF' > /etc/logrotate.d/supershop
 /var/log/supershop*.log {
@@ -73,18 +73,10 @@ cat << 'EOF' > /etc/logrotate.d/supershop
 }
 EOF
 
-# Step 5: Configure daily automated backup cron job at 02:00 UTC
-echo "--> Step 5: Setting up automated backup cron job..."
-CRON_FILE="/etc/cron.d/supershop-backup"
-cat << 'EOF' > "${CRON_FILE}"
-SHELL=/bin/bash
-PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
-0 2 * * * root cd /opt/supershop && ./tools/ops/backup.sh >> /var/log/supershop-backup.log 2>&1
-EOF
-chmod 0644 "${CRON_FILE}"
-
-# Step 6: Configure twice-daily certificate renewal
-echo "--> Step 6: Setting up certificate renewal..."
+# Step 5: Configure twice-daily certificate renewal
+echo "--> Step 5: Setting up certificate renewal..."
+# Older self-hosted-database deployments installed this job; Atlas now owns scheduled backups.
+rm -f /etc/cron.d/supershop-backup
 cat << 'EOF' > /etc/cron.d/supershop-certbot
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
@@ -92,7 +84,7 @@ PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
 EOF
 chmod 0644 /etc/cron.d/supershop-certbot
 
-# Step 7: Create application root directory
+# Step 6: Create application root directory
 mkdir -p /opt/supershop
 echo "--> Application deployment directory created at /opt/supershop"
 

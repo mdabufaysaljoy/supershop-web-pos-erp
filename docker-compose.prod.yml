@@ -1,36 +1,11 @@
 # ==============================================================================
 # Production Docker Compose for Supershop Monorepo
-# Orchestrates: MongoDB (replica set rs0), Redis (AOF), Node API, Admin SPA,
-# Next.js Storefront, Nginx Reverse Proxy (SSL + Gzip), and Certbot.
+# Orchestrates Redis (AOF), Node API, Admin SPA, Next.js Storefront,
+# Nginx Reverse Proxy (SSL + Gzip), and Certbot. MongoDB is hosted by Atlas.
 # ==============================================================================
 name: supershop-prod
 
 services:
-  # ---------------------------------------------------------------- MongoDB
-  mongo:
-    image: mongo:8.0
-    restart: always
-    command: ['--replSet', 'rs0', '--bind_ip_all', '--port', '27017']
-    volumes:
-      - mongo-data:/data/db
-      - mongo-config:/data/configdb
-    healthcheck:
-      test:
-        - CMD
-        - mongosh
-        - --quiet
-        - --eval
-        - "try { rs.status().ok } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }).ok }"
-      interval: 10s
-      timeout: 10s
-      retries: 20
-      start_period: 15s
-    logging:
-      driver: json-file
-      options:
-        max-size: '20m'
-        max-file: '5'
-
   # ---------------------------------------------------------------- Redis
   redis:
     image: redis:7.4-alpine
@@ -57,15 +32,12 @@ services:
       dockerfile: apps/api/Dockerfile
     restart: always
     depends_on:
-      mongo:
-        condition: service_healthy
       redis:
         condition: service_healthy
     env_file:
       - ${PRODUCTION_ENV_FILE:-.env.production}
     environment:
       - NODE_ENV=production
-      - MONGO_URI=mongodb://mongo:27017/supershop?replicaSet=rs0&directConnection=true
       - REDIS_URL=redis://redis:6379
       - API_PORT=4000
       - MEDIA_LOCAL_DIR=/app/var/media
@@ -210,8 +182,6 @@ services:
         max-file: '3'
 
 volumes:
-  mongo-data:
-  mongo-config:
   redis-data:
   media-data:
   backup-data:

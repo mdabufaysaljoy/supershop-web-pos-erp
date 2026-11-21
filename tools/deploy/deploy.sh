@@ -33,13 +33,9 @@ echo "--> Validating Docker Compose configuration..."
 echo "--> Step 1: Building production container images..."
 "${COMPOSE[@]}" build
 
-# Step 2: Ensure infrastructure services (Mongo, Redis) are running and healthy
-echo "--> Step 2: Starting database and caching infrastructure..."
-"${COMPOSE[@]}" up -d mongo redis
-
-echo "--> Waiting for database readiness..."
-"${COMPOSE[@]}" exec -T mongo mongosh --quiet --eval \
-  "let ok = false; for(let i=0; i<30; i++) { try { if (rs.status().ok) { ok = true; break; } } catch(e){} sleep(1000); } quit(ok ? 0 : 1);"
+# Step 2: Start the local caching/queue infrastructure. API readiness verifies Atlas connectivity.
+echo "--> Step 2: Starting Redis..."
+"${COMPOSE[@]}" up -d redis
 
 # Step 3: Synchronize database indexes
 echo "--> Step 3: Synchronizing database indexes..."

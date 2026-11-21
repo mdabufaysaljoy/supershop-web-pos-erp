@@ -6,9 +6,20 @@ This deployment publishes:
 - Admin panel: `https://admin.sijdasupershop.com`
 - API: `https://api.sijdasupershop.com/api/v1`
 
-Nginx is the only public container. It terminates TLS and routes traffic to the private storefront, admin, and API containers. MongoDB and Redis are also private Docker services.
+Nginx is the only public container. It terminates TLS and routes traffic to the private storefront, admin, and API containers. Redis remains private in Docker; MongoDB is provided by Atlas and is not installed on the VPS.
 
-## 1. Prepare DNS and the server
+## 1. Prepare MongoDB Atlas
+
+Create an Atlas project and cluster, then:
+
+1. Create separate database users for production and development. Give the production user only the access this application's database needs.
+2. In Atlas Network Access, allow the VPS public IP. Add a developer IP separately when local access is required; do not leave `0.0.0.0/0` enabled.
+3. Copy the `mongodb+srv://` driver connection string, URL-encode special characters in the username/password, select the `supershop` database, and retain `retryWrites=true&w=majority`.
+4. Enable Atlas scheduled backups and test a restore before accepting live orders.
+
+Transactions require an Atlas replica set; Atlas clusters provide this automatically. Do not add `directConnection` or a self-managed `replicaSet` name to the SRV URI.
+
+## 2. Prepare DNS and the server
 
 Create these DNS `A` records, all pointing to the VPS public IPv4 address:
 
@@ -29,9 +40,9 @@ cd /opt/supershop
 sudo bash tools/deploy/vps-setup.sh
 ```
 
-The setup script installs Docker, opens SSH/HTTP/HTTPS in UFW, configures log rotation, and installs backup and certificate-renewal cron jobs.
+The setup script installs Docker, opens SSH/HTTP/HTTPS in UFW, configures log rotation, and installs the certificate-renewal cron job.
 
-## 2. Create the production environment
+## 3. Create the production environment
 
 ```bash
 cd /opt/supershop
@@ -39,7 +50,7 @@ cp .env.production.example .env.production
 chmod 600 .env.production
 ```
 
-The example already contains the three production URLs. Edit `.env.production` and replace `SSL_EMAIL` with an inbox you monitor. Generate three different secrets:
+The example already contains the three production URLs. Replace the placeholder `MONGO_URI` with the production Atlas connection string and replace `SSL_EMAIL` with an inbox you monitor. Generate three different secrets:
 
 ```bash
 openssl rand -base64 32
@@ -55,7 +66,7 @@ Validate the Compose model before building:
 docker compose --env-file .env.production -f docker-compose.prod.yml config --quiet
 ```
 
-## 3. Build images, create containers, and enable HTTPS
+## 4. Build images, create containers, and enable HTTPS
 
 Run the TLS bootstrap once, after DNS has propagated:
 
@@ -63,7 +74,7 @@ Run the TLS bootstrap once, after DNS has propagated:
 bash tools/deploy/init-ssl.sh
 ```
 
-This command builds the API, admin, and storefront images; starts their containers; temporarily starts an HTTP-only Nginx container; requests one Let's Encrypt certificate covering all three domains; and recreates Nginx with the HTTPS configuration.
+This command builds the API, admin, and storefront images; starts Redis and the application containers; temporarily starts an HTTP-only Nginx container; requests one Let's Encrypt certificate covering all three domains; and recreates Nginx with the HTTPS configuration. No MongoDB container or volume is created.
 
 If testing the certificate flow repeatedly, set `CERT_STAGING=1` in `.env.production` first to avoid Let's Encrypt rate limits. Remove it and rerun the command once for the real certificate.
 
@@ -74,7 +85,7 @@ docker compose --env-file .env.production -f docker-compose.prod.yml images
 docker compose --env-file .env.production -f docker-compose.prod.yml ps
 ```
 
-## 4. Create the initial administrator
+## 5. Create the initial administrator
 
 Run this once:
 
@@ -84,7 +95,7 @@ docker compose --env-file .env.production -f docker-compose.prod.yml run --rm ap
 
 After a successful seed, remove `SEED_ADMIN_PASSWORD` from `.env.production`. The existing administrator remains in the database.
 
-## 5. Verify production
+## 6. Verify production
 
 ```bash
 curl -fsS https://api.sijdasupershop.com/api/v1/health/ready
@@ -94,7 +105,7 @@ curl -I https://admin.sijdasupershop.com
 
 Open both web applications in a browser and test admin login, a storefront product request, an uploaded image, and checkout before accepting live orders.
 
-## 6. Deploy updates
+## 7. Deploy updates
 
 ```bash
 cd /opt/supershop
@@ -120,11 +131,11 @@ bash tools/deploy/renew-ssl.sh
 docker compose --env-file .env.production -f docker-compose.prod.yml down
 ```
 
-Do not run `docker compose down -v` in production; `-v` deletes persistent MongoDB, Redis, media, and certificate volumes.
+Do not run `docker compose down -v` in production; `-v` deletes persistent Redis, media, and certificate volumes. Atlas data is outside Docker.
 
-## 7. Backups
+## 8. Backups
 
-The VPS setup installs a daily backup job at 02:00 UTC. Test backup and restore procedures before launch:
+Use Atlas scheduled backups as the production source of truth and test a restore before launch. For an additional manual export, install MongoDB Database Tools on the operator machine, keep its IP temporarily allowlisted in Atlas, and run:
 
 ```bash
 cd /opt/supershop

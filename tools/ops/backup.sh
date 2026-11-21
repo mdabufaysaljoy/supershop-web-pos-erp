@@ -8,18 +8,27 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 
-# Load .env if present
-if [ -f "${ROOT_DIR}/.env" ]; then
-  set -a
-  # shellcheck source=/dev/null
-  source <(grep -E '^[A-Za-z_][A-Za-z0-9_]*=' "${ROOT_DIR}/.env" | sed 's/\r$//')
-  set +a
-fi
+ENV_FILE="${ROOT_DIR}/.env.production"
+[ -f "${ENV_FILE}" ] || ENV_FILE="${ROOT_DIR}/.env"
 
-MONGO_URI="${MONGO_URI:-mongodb://127.0.0.1:27017/supershop?directConnection=true}"
+read_env() {
+  [ -f "${ENV_FILE}" ] || return 0
+  awk -F= -v key="$1" '$1 == key { sub(/^[^=]*=/, ""); print; exit }' "${ENV_FILE}" | tr -d '\r'
+}
+
+MONGO_URI="${MONGO_URI:-$(read_env MONGO_URI)}"
+REDIS_URL="${REDIS_URL:-$(read_env REDIS_URL)}"
 REDIS_URL="${REDIS_URL:-redis://127.0.0.1:6379}"
 BACKUP_DIR="${BACKUP_DIR:-${ROOT_DIR}/var/backups}"
 RETENTION_DAYS="${RETENTION_DAYS:-7}"
+
+case "${MONGO_URI}" in
+  mongodb+srv://*) ;;
+  *)
+    echo "Error: configure a MongoDB Atlas mongodb+srv:// MONGO_URI before running a backup." >&2
+    exit 1
+    ;;
+esac
 
 # Ensure output directory exists
 mkdir -p "${BACKUP_DIR}"

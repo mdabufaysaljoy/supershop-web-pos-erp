@@ -113,7 +113,7 @@ apps/admin/src/  &  apps/storefront/
 - **Soft delete** for catalog/customers/staff (`deletedAt`); hard delete never for financial records.
 - **Audit log:** who/when/what/before/after for settings, price, stock adjust, role, refund, login events.
 - **Idempotency:** `Idempotency-Key` on checkout, POS sale, payment webhook, return/exchange.
-- **Transactions:** Mongo sessions for multi-document money/stock changes (needs replica set; dev docker uses single-node replset).
+- **Transactions:** Mongo sessions for multi-document money/stock changes (needs a replica set; Atlas supplies it in development and production, while tests use an isolated in-memory replica set).
 - **Stock = append-only ledger** (`stockMovements`: sale, return, adjust, transfer, receive). Quantity on hand is derived/cached by atomic `$inc` + ledger row in the same transaction. Never edit quantity directly.
 - **Logging:** pino, request-id, no PII/secrets in logs.
 - **Jobs (BullMQ + Redis):** email, SMS, tracking dispatch, webhooks retry, report snapshots, exports, imports.

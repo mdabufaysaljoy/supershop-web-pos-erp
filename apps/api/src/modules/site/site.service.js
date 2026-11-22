@@ -39,8 +39,8 @@ export function setMenuRefProviders(next) {
   refs = { ...refs, ...next };
 }
 
-const emit = (name, payload, actor) => {
-  void cacheInvalidatePattern(CACHE_KEYS.siteChromePattern());
+const emit = async (name, payload, actor) => {
+  await cacheInvalidatePattern(CACHE_KEYS.siteChromePattern());
   void eventBus.emit(name, { ...payload, actorId: actor?.staffId ?? null });
 };
 
@@ -129,7 +129,7 @@ export async function createMenu(actor, input) {
     texts: textsFor(items, []),
     updatedBy: actor.staffId,
   });
-  emit(EVENTS.MENU_UPDATED, { menuId: String(menu._id), location: menu.location }, actor);
+  await emit(EVENTS.MENU_UPDATED, { menuId: String(menu._id), location: menu.location }, actor);
   return toMenuDto(menu);
 }
 
@@ -144,7 +144,7 @@ export async function updateMenu(actor, id, patch) {
     doc.updatedBy = actor.staffId;
   });
   if (!menu) throw notFound();
-  emit(EVENTS.MENU_UPDATED, { menuId: String(menu._id), location: menu.location }, actor);
+  await emit(EVENTS.MENU_UPDATED, { menuId: String(menu._id), location: menu.location }, actor);
   return toMenuDto(menu);
 }
 
@@ -152,7 +152,7 @@ export async function deleteMenu(actor, id) {
   const menu = await repo.softDeleteMenu(id);
   if (!menu) throw notFound();
   await repo.forgetMenu(menu._id);
-  emit(EVENTS.MENU_UPDATED, { menuId: String(menu._id), location: menu.location }, actor);
+  await emit(EVENTS.MENU_UPDATED, { menuId: String(menu._id), location: menu.location }, actor);
 }
 
 // ---------------------------------------------------------------- layout (admin)
@@ -179,7 +179,7 @@ export async function updateLayout(actor, patch) {
         field === 'titleSuffix' || field === 'defaultDescription' ? { en: value } : value;
     doc.updatedBy = actor.staffId;
   });
-  emit(EVENTS.SITE_LAYOUT_UPDATED, {}, actor);
+  await emit(EVENTS.SITE_LAYOUT_UPDATED, {}, actor);
   return toLayoutDto(layout);
 }
 

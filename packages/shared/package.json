@@ -45,6 +45,6 @@
   },
   "dependencies": {
     "qrcode-generator": "^1.4.4",
-    "zod": "^4.6.5"
+    "zod": "^4.6.7"
   }
 }

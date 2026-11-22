@@ -6,7 +6,7 @@ export {
   setCampaignCanceler,
   setCampaignDispatcher,
   setCampaignRunner,
-  startCampaignWorkers,
+  startCampaignScheduler,
 } from './campaign.jobs.js';
 export {
   createCampaign,

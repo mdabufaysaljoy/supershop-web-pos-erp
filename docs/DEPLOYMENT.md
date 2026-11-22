@@ -6,7 +6,7 @@ This deployment publishes:
 - Admin panel: `https://admin.sijdasupershop.com`
 - API: `https://api.sijdasupershop.com/api/v1`
 
-Nginx is the only public container. It terminates TLS and routes traffic to the private storefront, admin, and API containers. Redis remains private in Docker; MongoDB is provided by Atlas and is not installed on the VPS.
+Nginx is the only public container. It terminates TLS and routes traffic to the private storefront, admin, and API containers. MongoDB is provided by Atlas and is not installed on the VPS; no separate queue or cache service is required.
 
 ## 1. Prepare MongoDB Atlas
 
@@ -74,7 +74,7 @@ Run the TLS bootstrap once, after DNS has propagated:
 bash tools/deploy/init-ssl.sh
 ```
 
-This command builds the API, admin, and storefront images; starts Redis and the application containers; temporarily starts an HTTP-only Nginx container; requests one Let's Encrypt certificate covering all three domains; and recreates Nginx with the HTTPS configuration. No MongoDB container or volume is created.
+This command builds and starts the API, admin, and storefront containers; temporarily starts an HTTP-only Nginx container; requests one Let's Encrypt certificate covering all three domains; and recreates Nginx with the HTTPS configuration. No database container or volume is created.
 
 If testing the certificate flow repeatedly, set `CERT_STAGING=1` in `.env.production` first to avoid Let's Encrypt rate limits. Remove it and rerun the command once for the real certificate.
 
@@ -131,7 +131,7 @@ bash tools/deploy/renew-ssl.sh
 docker compose --env-file .env.production -f docker-compose.prod.yml down
 ```
 
-Do not run `docker compose down -v` in production; `-v` deletes persistent Redis, media, and certificate volumes. Atlas data is outside Docker.
+Do not run `docker compose down -v` in production; `-v` deletes persistent media and certificate volumes. Atlas data is outside Docker.
 
 ## 8. Backups
 

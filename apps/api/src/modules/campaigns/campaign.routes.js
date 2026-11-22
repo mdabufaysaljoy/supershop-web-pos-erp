@@ -55,7 +55,7 @@ export function createCampaignRouter({ schemas = defaultSchemas } = {}) {
   r.post(
     '/:id/test',
     requirePermission(P.CAMPAIGN_MANAGE),
-    createRateLimiter({ name: 'campaign-test', ...LIMITS.sensitive, failClosed: true }),
+    createRateLimiter({ name: 'campaign-test', ...LIMITS.sensitive }),
     validate({ params: schemas.idParam, body: schemas.sendTest }),
     c.sendTestCampaign,
   );

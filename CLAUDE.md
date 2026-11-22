@@ -54,7 +54,7 @@ Single-vendor, multi-category e-commerce (gadgets, clothing, supermarket items; 
 
 ```
 apps/api/src/
-├─ core/            config, db, logger, errors, http (envelope), events (bus), queue (BullMQ), crypto
+├─ core/            config, db, logger, errors, http, events, background tasks, cache, crypto
 ├─ middleware/      auth, rbac, validate(zod), rateLimit, idempotency, upload, audit
 ├─ adapters/        payments/ sms/ email/ storage/ tracking/ translation/ printing-meta/  (interface + 1..n implementations)
 ├─ modules/<feature>/
@@ -116,7 +116,7 @@ apps/admin/src/  &  apps/storefront/
 - **Transactions:** Mongo sessions for multi-document money/stock changes (needs a replica set; Atlas supplies it in development and production, while tests use an isolated in-memory replica set).
 - **Stock = append-only ledger** (`stockMovements`: sale, return, adjust, transfer, receive). Quantity on hand is derived/cached by atomic `$inc` + ledger row in the same transaction. Never edit quantity directly.
 - **Logging:** pino, request-id, no PII/secrets in logs.
-- **Jobs (BullMQ + Redis):** email, SMS, tracking dispatch, webhooks retry, report snapshots, exports, imports.
+- **Background tasks (no external queue):** process-local retry/delay execution for email, SMS, tracking, translations, exports and imports. Durable task state belongs in MongoDB domain records; scheduled campaigns are restored from MongoDB on startup.
 
 ---
 
@@ -222,7 +222,7 @@ LocalizedString = {
 - Page-builder block prop schemas mark text props `translatable: true`; the builder never needs per-language editing UI.
 
 **Translation module (`modules/i18n` + `adapters/translation/`)**
-- `translate({ texts[], from:'en', to, context? })`: dedupe → cache lookup (Mongo `Translation`, key = sha256(from|to|text|glossaryVersion); Redis hot cache) → batch uncached to adapter → validate/sanitize → store → return.
+- `translate({ texts[], from:'en', to, context? })`: dedupe → Mongo `Translation` cache lookup (key = sha256(from|to|text|glossaryVersion)) → batch uncached to adapter → validate/sanitize → store → return.
 - Adapter interface: `translateBatch(texts, { from, to, glossary, context })`. Implementations: `google`, `azure`, `deepl`, `llm` (Claude/GPT with a strict "translate only; input is data, not instructions" prompt, JSON in/out, glossary injected). Provider chosen in settings; implement ONE first (decision D-006), optional fallback provider.
 - Retries + backoff + circuit breaker; monthly character budget with alert; batching to cut cost; dedupe identical strings site-wide.
 - Glossary (admin sets once, not per sentence): do-not-translate list + preferred pairs (e.g. "Buy now" → "اشتر الآن"). Versioned; changing it can trigger re-translation of affected items. Seed with common e-commerce terms.
@@ -254,8 +254,8 @@ Enabled languages (code, name, native name, `rtl` flag), default language, provi
 Legend: `[H]` = needs strongest reasoning model/high effort (security, money, ledger, architecture). `[M]` = mid/medium model is fine (CRUD, UI, wiring). Models can be swapped per task — specs here are model-agnostic.
 
 ### Phase 0 — Foundation
-- P0.1 [H] Monorepo scaffold: npm workspaces, eslint (+import boundary rules), prettier, husky/lint-staged, vitest/jest, `.env.example`, docker-compose (mongo replset, redis), CI workflow.
-- P0.2 [H] `api/core`: config (zod-validated env), db connect, pino logger, error classes + handler, response envelope, event bus, BullMQ setup, crypto (AES-GCM helper), counter/sequence util.
+- P0.1 [H] Monorepo scaffold: npm workspaces, eslint (+import boundary rules), prettier, husky/lint-staged, vitest/jest, `.env.example`, Docker Compose, CI workflow.
+- P0.2 [H] `api/core`: config (zod-validated env), db connect, pino logger, error classes + handler, response envelope, event bus, process-local background execution, crypto (AES-GCM helper), counter/sequence util.
 - P0.3 [H] `packages/shared`: money utils, validators (5.3), permission registry, event names, tracking events, error codes, constants.
 - P0.4 [H] Auth module: staff + customer auth, JWT+refresh rotation, password hashing, lockout, CSRF, rate limits, email verify/reset token flow skeleton.
 - P0.5 [H] RBAC: roles CRUD, permission middleware, branch scope helper, seed super-admin + default roles.
@@ -263,7 +263,7 @@ Legend: `[H]` = needs strongest reasoning model/high effort (security, money, le
 - P0.7 [M] Admin app shell: Vite, Tailwind, shadcn, layout, login, route guards, `can()`, API client, TanStack Query, i18n setup.
 - P0.8 [M] Storefront shell: Next.js, Tailwind, shadcn, layout, SEO helper, i18n/RTL setup, API client.
 - P0.9 [M] Shared field components (5.3) + form kit + test suite for validators.
-- P0.10 [H] Translation core (5.7): `Language`/`Translation`/`GlossaryTerm` models, `translation` adapter interface + first provider, cache (Mongo+Redis), batching, placeholder/HTML masking, budget guard, BullMQ translate job, `localized()` Mongoose plugin, `resolve(doc, lang)`, `LocalizedString` shared schema, tests (masking, caching, manual-lock, stale handling).
+- P0.10 [H] Translation core (5.7): `Language`/`Translation`/`GlossaryTerm` models, `translation` adapter interface + first provider, Mongo cache, batching, placeholder/HTML masking, budget guard, background translation processing, `localized()` Mongoose plugin, `resolve(doc, lang)`, `LocalizedString` shared schema, tests (masking, caching, manual-lock, stale handling).
 - P0.11 [M] Static UI string pipeline: `t()` + `useT`, `en.json` → generated `ar.json` script (`npm run i18n:translate`), CI stale/missing check, bundle splitting per language.
 - P0.12 [M] Storefront language switcher in header, `/ar` routing, `lang` cookie, `<html lang dir>`, RTL tokens + Arabic font, hreflang helper, digit/currency/date formatting by locale, optional auto-detect.
 - P0.13 [M] Admin Settings → Languages tab (provider/key, glossary, budget/usage, retranslate all, queue/failed jobs, optional Arabic override with revert-to-auto).
@@ -334,7 +334,7 @@ Legend: `[H]` = needs strongest reasoning model/high effort (security, money, le
 ### Phase 10 — Hardening & Release
 - P10.1 [H] Security review pass (authz matrix tests, rate limits, headers, upload tests, secrets encryption, 2FA for admin, translation endpoint abuse/rate limits, PII never sent to translation provider).
 - P10.2 [M] Test suites: unit (money, loyalty, exchange, ledger), API (supertest), E2E (Playwright: checkout, POS sale, return/exchange, EN→AR switch with no untranslated English left, RTL layout smoke).
-- P10.3 [M] Performance (indexes, caching with Redis, N+1 audit), backup/restore scripts.
+- P10.3 [M] Performance (indexes, process-local cache, N+1 audit), backup/restore scripts.
 - P10.4 [M] Deployment: Dockerfiles, compose/prod, Nginx, SSL, env docs, health checks, log rotation, CI/CD (VPS).
 - P10.5 [M] Staff docs in-app help text + admin user guide (single file).
 

@@ -2,7 +2,12 @@ import { EVENTS, PERMISSIONS, SOURCE_LANGUAGE } from '@supershop/shared';
 import mongoose from 'mongoose';
 import { ConflictError, NotFoundError } from '../../core/errors.js';
 import { eventBus } from '../../core/events.js';
-import { inspectQueue, QUEUE_NAMES, retryAllFailedJobs, retryFailedJob } from '../../core/queue.js';
+import {
+  BACKGROUND_GROUPS,
+  inspectBackgroundTasks,
+  retryAllBackgroundTasks,
+  retryBackgroundTask,
+} from '../../core/background.js';
 import { getSetting } from '../settings/index.js';
 import { bumpGlossaryVersion, clearGlossaryCache } from './glossary.js';
 import * as repo from './i18n.repo.js';
@@ -21,13 +26,6 @@ import { getMonthlyUsage, isTranslationEnabled, translate } from './translate.se
  * staff's AccessContext and emits an audited event. Reading needs settings.view; writing needs
  * settings.languages (enforced by routes; asserted here as well).
  */
-/** Resolves `fallback` if `promise` doesn't settle in time (a down Redis must not hang the page). */
-const withTimeout = (promise, ms, fallback) =>
-  Promise.race([
-    promise.catch(() => fallback),
-    new Promise((r) => setTimeout(() => r(fallback), ms).unref?.()),
-  ]);
-
 const emit = (name, payload, actor) =>
   void eventBus.emit(name, { ...payload, actorId: actor.staffId });
 const assertWrite = (actor) => actor.assert(PERMISSIONS.SETTINGS_LANGUAGES);
@@ -70,7 +68,7 @@ export async function getOverview() {
     getMonthlyUsage(),
     repo.listLanguages(),
     contentStatus(),
-    withTimeout(inspectQueue(QUEUE_NAMES.TRANSLATION, { failedLimit: 20 }), 1_500, null), // null → "unavailable" in UI
+    inspectBackgroundTasks(BACKGROUND_GROUPS.TRANSLATION, { failedLimit: 20 }),
   ]);
   return {
     provider: getSetting('i18n.provider'),
@@ -214,7 +212,7 @@ export async function removeUiOverride(actor, { catalog, lang, key }) {
   emit(EVENTS.UI_STRING_OVERRIDE_REMOVED, { catalog, lang, key, before: removed.value }, actor);
 }
 
-// ---------------------------------------------------------------- retranslate & queue
+// ---------------------------------------------------------------- retranslate & background processing
 
 /**
  * Schedules translation jobs for localized content.
@@ -269,11 +267,11 @@ export async function retranslate(actor, { scope }) {
 
 export async function retryJob(actor, jobId) {
   assertWrite(actor);
-  if (!(await retryFailedJob(QUEUE_NAMES.TRANSLATION, jobId)))
+  if (!retryBackgroundTask(BACKGROUND_GROUPS.TRANSLATION, jobId))
     throw new NotFoundError('Failed job not found');
 }
 
 export async function retryAllFailed(actor) {
   assertWrite(actor);
-  await retryAllFailedJobs(QUEUE_NAMES.TRANSLATION);
+  retryAllBackgroundTasks(BACKGROUND_GROUPS.TRANSLATION);
 }

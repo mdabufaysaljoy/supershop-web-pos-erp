@@ -44,7 +44,7 @@ beforeEach(async () => {
     enabled: true,
     translateBatch: async (t) => t.map(fakeAr),
   });
-  app = createApp({ checks: { db: () => true, redis: async () => true } });
+  app = createApp({ checks: { db: () => true } });
   await ensureSuperAdmin({ name: 'Root Admin', email: 'root@shop.test', password: PW });
   const { Role } = await import('../../rbac/role.model.js');
   const viewer = await Role.create({
@@ -79,15 +79,16 @@ describe('permissions', () => {
 });
 
 describe('overview & provider test', () => {
-  it('reports provider, usage, languages and content status, and the queue when it answers', async () => {
+  it('reports provider, usage, languages, content status and background work', async () => {
     await Thing.create({ name: { en: 'Blue shirt' } });
     const res = await as('root').get('/api/v1/i18n/overview');
     expect(res.status).toBe(200);
     expect(res.body.data).toMatchObject({ provider: 'noop', usage: { chars: 0, budget: 0 } });
-    // The queue is reported when Redis answers (CI has one) and `null` when it does not — the
-    // admin shows "unavailable" for null. Both are correct; which one depends on the environment.
-    const { queue } = res.body.data;
-    expect(queue === null || typeof queue.counts.waiting === 'number').toBe(true);
+    expect(res.body.data.queue.counts).toMatchObject({
+      waiting: expect.any(Number),
+      active: expect.any(Number),
+      failed: expect.any(Number),
+    });
     expect(res.body.data.content.find((c) => c.model === 'AdminTestThing')).toMatchObject({
       pending: 1,
       failed: 0,

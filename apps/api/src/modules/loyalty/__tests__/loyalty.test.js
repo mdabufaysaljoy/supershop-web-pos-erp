@@ -47,7 +47,7 @@ beforeEach(async () => {
   setTranslationScheduler(async () => {});
   await loadSettings();
   await Promise.all([Order.init(), LoyaltyAccount.init(), LoyaltyLedger.init()]);
-  app = createApp({ checks: { db: () => true, redis: async () => true } });
+  app = createApp({ checks: { db: () => true } });
   await seedDefaultRoles();
   await seedPaymentMethods();
 

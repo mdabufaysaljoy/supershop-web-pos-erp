@@ -2,7 +2,7 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
 
-const up = { db: () => true, redis: async () => true };
+const up = { db: () => true };
 
 describe('app', () => {
   it('GET /api/v1/health is a dependency-free liveness probe', async () => {
@@ -12,15 +12,15 @@ describe('app', () => {
     expect(res.headers['x-powered-by']).toBeUndefined();
   });
 
-  it('GET /api/v1/health/ready reports dependency status (503 when any is down)', async () => {
+  it('GET /api/v1/health/ready reports database status', async () => {
     const ok = await request(createApp({ checks: up })).get('/api/v1/health/ready');
     expect(ok.status).toBe(200);
-    expect(ok.body.data).toEqual({ status: 'ready', checks: { db: true, redis: true } });
+    expect(ok.body.data).toEqual({ status: 'ready', checks: { db: true } });
 
-    const down = { db: () => true, redis: async () => Promise.reject(new Error('ECONNREFUSED')) };
+    const down = { db: async () => Promise.reject(new Error('ECONNREFUSED')) };
     const bad = await request(createApp({ checks: down })).get('/api/v1/health/ready');
     expect(bad.status).toBe(503);
-    expect(bad.body.data.checks).toEqual({ db: true, redis: false });
+    expect(bad.body.data.checks).toEqual({ db: false });
   });
 
   it('stays not ready until application startup is complete', async () => {
@@ -28,7 +28,7 @@ describe('app', () => {
       '/api/v1/health/ready',
     );
     expect(res.status).toBe(503);
-    expect(res.body.data).toEqual({ status: 'not_ready', checks: { db: true, redis: true } });
+    expect(res.body.data).toEqual({ status: 'not_ready', checks: { db: true } });
   });
 
   it('assigns a request id, or reuses a well-formed incoming one', async () => {

@@ -317,7 +317,7 @@ export async function sendTestCampaign({ id, channel, to, lang = SOURCE_LANGUAGE
 
 /**
  * Executes campaign dispatch to all targeted audience members.
- * Called by the background queue worker or inline in test runs.
+ * Called by background processing or inline in test runs.
  */
 export async function executeCampaignDispatch(campaignId) {
   const campaign = await repo.findCampaignById(campaignId);

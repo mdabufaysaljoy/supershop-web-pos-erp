@@ -11,7 +11,7 @@ import { logger as rootLogger } from './logger.js';
  * - Payloads are plain JSON (ids, amounts, snapshots) — not mongoose documents.
  * - A subscriber failure never affects the emitter or other subscribers; it is logged.
  * - Subscribers are in-memory: anything that must survive a crash/restart (email, tracking,
- *   webhooks…) should just enqueue a BullMQ job (core/queue.js) and return.
+ *   webhooks…) should schedule background work and return.
  *
  * Names must come from the shared registry: `eventBus.emit(EVENTS.ORDER_PAID, …)`. Unknown names
  * throw, so a typo fails loudly instead of silently reaching no subscriber.

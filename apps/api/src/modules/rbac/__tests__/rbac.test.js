@@ -13,7 +13,7 @@ useMemoryMongo({ beforeAll, afterAll, afterEach });
 const B1 = '64b000000000000000000001';
 const B2 = '64b000000000000000000002';
 const PW = 'staff-pass-123';
-const up = { db: () => true, redis: async () => true };
+const up = { db: () => true };
 
 let app;
 const tokens = {};

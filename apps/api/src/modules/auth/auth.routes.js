@@ -42,7 +42,7 @@ export function createAuthRouter(
   const auth = requireAuth(type);
   const csrf = requireCsrfProtection();
   const limiter = (name, limits, extra) =>
-    createRateLimiter({ name: `${type}-${name}`, ...limits, failClosed: true, ...extra });
+    createRateLimiter({ name: `${type}-${name}`, ...limits, ...extra });
 
   const loginLimits = [
     limiter('login-ip', LIMITS.loginIp),

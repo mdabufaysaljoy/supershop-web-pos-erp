@@ -46,7 +46,7 @@ beforeEach(async () => {
   setTranslationScheduler(async () => {});
   await loadSettings();
   await Promise.all([Cart.init(), Order.init(), NotificationTemplate.init()]);
-  app = createApp({ checks: { db: () => true, redis: async () => true } });
+  app = createApp({ checks: { db: () => true } });
   await seedDefaultRoles();
   await seedPaymentMethods();
   await seedNotificationTemplates();
@@ -158,7 +158,7 @@ describe('sending', () => {
     expect(await logs()).toHaveLength(0); // nothing was sent, so nothing is claimed
   });
 
-  it('records a failure and lets the queue retry it', async () => {
+  it('records a failure so background processing can retry it', async () => {
     await ok(
       await root.patch('/api/v1/settings', {
         changes: [
@@ -292,7 +292,7 @@ describe('what the shop says when something happens', () => {
 
   it('tells the customer their order was placed, in the order’s language', async () => {
     const order = await placeOrder();
-    // The worker is not running in tests: the subscriber's job data is what matters, so send it here.
+    // Subscriber inputs are tested separately, so send the message directly here.
     const sent = await sendNotification({
       event: 'order.placed',
       channel: 'email',

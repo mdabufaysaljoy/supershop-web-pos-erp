@@ -33,20 +33,16 @@ echo "--> Validating Docker Compose configuration..."
 echo "--> Step 1: Building production container images..."
 "${COMPOSE[@]}" build
 
-# Step 2: Start the local caching/queue infrastructure. API readiness verifies Atlas connectivity.
-echo "--> Step 2: Starting Redis..."
-"${COMPOSE[@]}" up -d redis
-
-# Step 3: Synchronize database indexes
-echo "--> Step 3: Synchronizing database indexes..."
+# Step 2: Synchronize database indexes
+echo "--> Step 2: Synchronizing database indexes..."
 "${COMPOSE[@]}" run --rm api node apps/api/src/core/ensureIndexes.js
 
-# Step 4: Gracefully restart application containers
-echo "--> Step 4: Deploying application containers..."
+# Step 3: Gracefully restart application containers
+echo "--> Step 3: Deploying application containers..."
 "${COMPOSE[@]}" up -d --remove-orphans api admin storefront nginx
 
-# Step 5: Post-deployment health verification
-echo "--> Step 5: Verifying health check endpoints..."
+# Step 4: Post-deployment health verification
+echo "--> Step 4: Verifying health check endpoints..."
 
 MAX_ATTEMPTS=15
 ATTEMPT=1

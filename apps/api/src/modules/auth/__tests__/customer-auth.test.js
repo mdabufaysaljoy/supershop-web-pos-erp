@@ -9,7 +9,7 @@ import { createStaff } from '../../staff/index.js';
 useMemoryMongo({ beforeAll, afterAll, afterEach });
 
 const BASE = '/api/v1/auth/customer';
-const up = { db: () => true, redis: async () => true };
+const up = { db: () => true };
 const newCustomer = {
   name: 'محمد العتيبي',
   email: 'Mohammed@Example.com',

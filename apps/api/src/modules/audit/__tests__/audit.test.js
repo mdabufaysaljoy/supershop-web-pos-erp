@@ -17,7 +17,7 @@ let root;
 let rootToken;
 
 beforeEach(async () => {
-  app = createApp({ checks: { db: () => true, redis: async () => true } });
+  app = createApp({ checks: { db: () => true } });
   root = (await ensureSuperAdmin({ name: 'Root Admin', email: 'root@shop.test', password: PW }))
     .staff;
   rootToken = (

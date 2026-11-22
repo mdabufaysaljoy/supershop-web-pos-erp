@@ -1,26 +1,11 @@
-# Local development infrastructure: Redis (BullMQ queues + caches) and optional
-# LibreTranslate. MongoDB is hosted by Atlas. Ports are bound to 127.0.0.1 only.
+# Optional local LibreTranslate service. MongoDB is hosted by Atlas; the application has no other
+# required infrastructure service. Ports are bound to 127.0.0.1 only.
 #   docker compose up -d        # start
 #   docker compose down         # stop (data kept in named volumes)
-#   docker compose down -v      # stop + wipe local Redis/translation data
+#   docker compose down -v      # stop + wipe local translation data
 name: supershop
 
 services:
-  redis:
-    image: redis:7.4-alpine
-    restart: unless-stopped
-    # BullMQ requires maxmemory-policy=noeviction; AOF for durability of queued jobs.
-    command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
-    ports:
-      - '127.0.0.1:${REDIS_PORT:-6379}:6379'
-    volumes:
-      - redis-data:/data
-    healthcheck:
-      test: ['CMD', 'redis-cli', 'ping']
-      interval: 5s
-      timeout: 3s
-      retries: 20
-
   # Self-hosted machine translation (decision D-006). Opt-in because the first start downloads
   # translation models (~1–2 GB):  docker compose --profile translation up -d
   # Then set Settings → Languages → provider = libretranslate (URL http://localhost:5000).
@@ -50,5 +35,4 @@ services:
       start_period: 120s
 
 volumes:
-  redis-data:
   libretranslate-models:

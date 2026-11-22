@@ -8,7 +8,7 @@ import * as c from './admin.controller.js';
 /**
  * Mounted at `/api/v1/i18n`.
  *  GET    /ui-overrides/:catalog/:lang              PUBLIC — { key: value } overlay (storefront, 60 s cache)
- *  GET    /overview                                  settings.view — provider, usage, content status, queue
+ *  GET    /overview                                  settings.view — provider, usage, content/background status
  *  POST   /provider/test                             settings.languages — sample round trip
  *  GET    /glossary                                  settings.view
  *  POST   /glossary  · PATCH/DELETE /glossary/:id    settings.languages (bumps glossary version)
@@ -36,7 +36,7 @@ export function createI18nAdminRouter() {
   r.post(
     '/provider/test',
     manage,
-    createRateLimiter({ name: 'i18n-provider-test', ...LIMITS.sensitive, failClosed: true }),
+    createRateLimiter({ name: 'i18n-provider-test', ...LIMITS.sensitive }),
     c.testProvider,
   );
 

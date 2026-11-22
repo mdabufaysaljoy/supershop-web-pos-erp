@@ -5,7 +5,6 @@ const base = {
   NODE_ENV: 'development',
   MONGO_URI:
     'mongodb+srv://user:password@cluster.example.mongodb.net/x?retryWrites=true&w=majority',
-  REDIS_URL: 'redis://127.0.0.1:6379',
   API_PUBLIC_URL: 'http://localhost:4000',
   STOREFRONT_URL: 'http://localhost:3000',
   ADMIN_URL: 'http://localhost:5173',

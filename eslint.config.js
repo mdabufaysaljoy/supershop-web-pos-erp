@@ -63,7 +63,7 @@ const NO_MODEL = {
 
 /** Frontends and shared packages must never reach into the API or server-only libraries. */
 const NO_SERVER_CODE = {
-  group: ['**/apps/api/**', 'mongoose', 'mongodb', 'bullmq', 'ioredis', 'express'],
+  group: ['**/apps/api/**', 'mongoose', 'mongodb', 'express'],
   message:
     'Client/shared code must not import server-only code. Share contracts via @supershop/shared.',
 };

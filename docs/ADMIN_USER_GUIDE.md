@@ -460,7 +460,7 @@ Export massive datasets without freezing browser screens:
 - **Formats:** Microsoft Excel (`.xlsx`), CSV (`.csv`), or JSON.
 - **Excel Arabic Compatibility:** CSV exports automatically include a UTF-8 Byte Order Mark (BOM) to display Arabic characters correctly in Excel.
 - **Spreadsheet Formula Injection Defense:** Cell values beginning with dangerous formula characters (`=`, `+`, `-`, `@`) are automatically escaped to prevent formula injection exploits.
-- **Private TTL Links:** Export jobs execute via background BullMQ workers; download links remain private and expire automatically after 24 hours.
+- **Private TTL Links:** Exports run outside the request lifecycle; download links remain private and expire automatically after 24 hours.
 
 ---
 

@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
-# Prepare local development infrastructure. MongoDB is provided by Atlas; this script starts
-# only Redis, which BullMQ requires with maxmemory-policy=noeviction.
+# Validate local development configuration. MongoDB is provided by Atlas and no local runtime
+# infrastructure is required for the API.
 set -uo pipefail
-
-REDIS_PORT="${REDIS_PORT:-6379}"
 
 say() { printf '%s\n' "$*"; }
 fail() {
@@ -21,8 +19,6 @@ if [ "${1:-}" = "--wait-api" ]; then
   fail "api did not start on $API_PORT"
 fi
 
-[ "$(uname -s)" = "Darwin" ] || fail "macOS/Homebrew script. On other systems run: docker compose up -d --wait"
-
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 if [ ! -f "$root/.env" ]; then
   cp "$root/.env.example" "$root/.env"
@@ -36,19 +32,4 @@ case "$mongo_uri" in
   *) fail "MONGO_URI in .env must be a MongoDB Atlas mongodb+srv:// connection string" ;;
 esac
 
-if listening "$REDIS_PORT"; then
-  say "redis already listening on $REDIS_PORT"
-else
-  brew services start redis >/dev/null 2>&1 || fail "could not start Redis — install it with: brew install redis"
-  for _ in $(seq 1 20); do
-    listening "$REDIS_PORT" && break
-    sleep 1
-  done
-  listening "$REDIS_PORT" || fail "Redis did not start"
-  say "redis started on $REDIS_PORT"
-fi
-
-policy="$(redis-cli -p "$REDIS_PORT" config get maxmemory-policy 2>/dev/null | tail -1)"
-[ "$policy" = "noeviction" ] || say "warning: Redis maxmemory-policy is '$policy'; BullMQ needs 'noeviction'"
-
-say "Atlas and Redis configuration ready. Next: npm run seed  →  npm run dev"
+say "Atlas configuration is ready. Next: npm run seed  →  npm run dev"

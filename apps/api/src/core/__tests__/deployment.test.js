@@ -26,12 +26,12 @@ describe('Production Deployment Hardening (P10.27)', () => {
     expect(fs.existsSync(composePath)).toBe(true);
 
     const content = fs.readFileSync(composePath, 'utf8');
-    const requiredServices = ['redis:', 'api:', 'admin:', 'storefront:', 'nginx:'];
+    const requiredServices = ['api:', 'admin:', 'storefront:', 'nginx:'];
     for (const svc of requiredServices) {
       expect(content).toContain(svc);
     }
 
-    const requiredVolumes = ['redis-data:', 'media-data:', 'certbot-etc:'];
+    const requiredVolumes = ['media-data:', 'certbot-etc:'];
     for (const vol of requiredVolumes) {
       expect(content).toContain(vol);
     }
@@ -42,6 +42,8 @@ describe('Production Deployment Hardening (P10.27)', () => {
     expect(content).not.toContain('image: mongo:');
     expect(content).not.toContain('mongo-data:');
     expect(content).not.toContain('MONGO_URI=mongodb://mongo:');
+    expect(content).not.toContain('redis:');
+    expect(content).not.toContain('REDIS_URL');
 
     const localCompose = fs.readFileSync(path.join(ROOT_DIR, 'docker-compose.yml'), 'utf8');
     expect(localCompose).not.toContain('image: mongo:');

@@ -1,4 +1,4 @@
-import { QUEUE_NAMES, enqueue, registerWorker } from '../../core/queue.js';
+import { BACKGROUND_GROUPS, scheduleBackgroundTask } from '../../core/background.js';
 import { logger } from '../../core/logger.js';
 import { sha256 } from '../../core/crypto.js';
 import { normalizePhoneForTracking } from '@supershop/shared';
@@ -28,7 +28,7 @@ export function sanitizePayloadForLogging(payload = {}) {
 }
 
 /**
- * Enqueues a server-side tracking event for background dispatch.
+ * Schedules a server-side tracking event for background dispatch.
  * Creates an initial TrackingEventLog entry with status 'pending'.
  */
 export async function enqueueTrackingEvent(eventData, opts = {}) {
@@ -50,37 +50,35 @@ export async function enqueueTrackingEvent(eventData, opts = {}) {
     });
   }
 
-  const jobName = `${provider}.${event}`;
-  const jobId = `${provider}.${event}.${eventId}`;
-
-  return enqueue(
-    QUEUE_NAMES.TRACKING,
-    jobName,
-    {
-      logId: String(log._id || log.id),
-      provider,
-      event,
-      eventId,
-      orderNumber,
-      payload: eventData.payload, // raw payload passed to worker for platform hashing
-      isTest: Boolean(isTest),
-      testEventCode,
-      consent: eventData.consent,
-    },
-    {
-      jobId,
-      ...opts,
-    },
-  ).catch((err) => {
+  const taskData = {
+    logId: String(log._id || log.id),
+    provider,
+    event,
+    eventId,
+    orderNumber,
+    payload: eventData.payload, // raw payload passed to worker for platform hashing
+    isTest: Boolean(isTest),
+    testEventCode,
+    consent: eventData.consent,
+  };
+  return scheduleBackgroundTask({
+    group: BACKGROUND_GROUPS.TRACKING,
+    name: `${provider}.${event}`,
+    id: `${provider}.${event}.${eventId}`,
+    delay: opts.delay ?? 0,
+    attempts: opts.attempts ?? 5,
+    backoffMs: 2_000,
+    run: (task) => processTrackingJob({ ...task, data: taskData }),
+  }).catch((err) => {
     logger.error(
       { err: { message: err.message }, provider, event, eventId },
-      'tracking event could not be queued',
+      'tracking event could not be scheduled',
     );
   });
 }
 
 /**
- * Executes tracking event dispatch directly or as a BullMQ worker processor.
+ * Executes tracking event dispatch directly or as a background task processor.
  */
 export async function processTrackingJob(job, { fetchImpl } = {}) {
   const data = job.data || job;
@@ -182,21 +180,7 @@ export async function processTrackingJob(job, { fetchImpl } = {}) {
       });
     }
 
-    // Re-throw so BullMQ retries on network/transient failures
+    // Re-throw so the background executor retries network/transient failures.
     throw err;
   }
-}
-
-let started = false;
-
-/**
- * Starts BullMQ tracking queue worker.
- * Idempotent. Called on server startup.
- */
-export function startTrackingWorkers({ fetchImpl } = {}) {
-  if (started) return;
-  started = true;
-
-  const processor = (job) => processTrackingJob(job, { fetchImpl });
-  registerWorker(QUEUE_NAMES.TRACKING, processor, { concurrency: 5 });
 }

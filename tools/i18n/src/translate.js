@@ -24,7 +24,6 @@ const { values: args } = parseArgs({
 });
 
 const { connectDb, disconnectDb } = await import('../../../apps/api/src/core/db.js');
-const { closeRedis } = await import('../../../apps/api/src/core/redis.js');
 const { loadSettings } = await import('../../../apps/api/src/modules/settings/index.js');
 const { createTranslationProvider } =
   await import('../../../apps/api/src/adapters/translation/index.js');
@@ -103,6 +102,5 @@ try {
   exitCode = 1;
 } finally {
   await disconnectDb();
-  await closeRedis();
 }
 process.exit(exitCode);

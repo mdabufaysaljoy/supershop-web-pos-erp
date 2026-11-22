@@ -35,7 +35,7 @@ beforeEach(async () => {
   setCampaignCanceler(async () => true);
   await loadSettings();
   await Promise.all([Customer.init(), Campaign.init(), CampaignDelivery.init()]);
-  app = createApp({ checks: { db: () => true, redis: async () => true } });
+  app = createApp({ checks: { db: () => true } });
   await seedDefaultRoles();
   await ensureSuperAdmin({ name: 'Root Admin', email: 'root@shop.test', password: ADMIN_PW });
   rootToken = (

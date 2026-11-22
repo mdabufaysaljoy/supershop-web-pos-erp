@@ -28,7 +28,7 @@ const keyFor = (resource, ext) => {
 };
 
 /**
- * Runner function for background jobs (BullMQ in prod; inline in tests).
+ * Runner function for background processing (process-local in production; inline in tests).
  */
 let runner = async () => {
   throw new Error('Export runner not configured');
@@ -88,18 +88,18 @@ export async function createExportJob({ actor, input }) {
     expiresAt,
   });
 
-  // Schedule or trigger background processing
+  // Schedule background processing.
   try {
     await runner(String(job._id));
   } catch (err) {
-    logger.error({ err: { message: err.message }, jobId: job._id }, 'failed to queue export job');
+    logger.error({ err: { message: err.message }, jobId: job._id }, 'failed to schedule export');
   }
 
   return toJobDto(job);
 }
 
 /**
- * Worker processor: claims job, fetches dataset, formats table, and saves to private storage.
+ * Background processor: claims work, fetches the dataset, formats it, and saves it privately.
  */
 export async function processExportJob(jobId) {
   const job = await repo.claimJob(jobId);

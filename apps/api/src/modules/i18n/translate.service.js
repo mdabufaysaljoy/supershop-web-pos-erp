@@ -2,12 +2,10 @@ import { EVENTS, SOURCE_LANGUAGE } from '@supershop/shared';
 import { z } from 'zod';
 import { createTranslationProvider } from '../../adapters/translation/index.js';
 import { createCircuitBreaker } from '../../core/circuitBreaker.js';
-import { config } from '../../core/config.js';
 import { getCounterValue, incrementCounter } from '../../core/counter.js';
 import { sha256 } from '../../core/crypto.js';
 import { eventBus } from '../../core/events.js';
 import { logger } from '../../core/logger.js';
-import { getRedis } from '../../core/redis.js';
 import { getSecretSetting, getSetting, registerSettingDefinitions } from '../settings/index.js';
 import { getGlossary, protectedTermsFor } from './glossary.js';
 import * as repo from './i18n.repo.js';
@@ -15,7 +13,7 @@ import { mask, MASKING_VERSION, MaskMismatchError, rejectReason, unmask } from '
 
 /**
  * translate({ texts, to }) — the ONE entry point for machine translation (CLAUDE.md §5.7):
- *   dedupe → glossary-aware masking → cache (Redis hot → Mongo) → budget check →
+ *   dedupe → glossary-aware masking → Mongo cache → budget check →
  *   provider in batches (circuit breaker) → unmask + validate → store → results in input order.
  *
  * Returns `null` for any text that could not be translated (provider off/down, budget hit,
@@ -34,7 +32,6 @@ registerSettingDefinitions([
     secret: true,
   },
 ]);
-const HOT_TTL_SEC = 7 * 24 * 3600;
 const BATCH_MAX_TEXTS = 25;
 const BATCH_MAX_CHARS = 5_000;
 
@@ -62,28 +59,6 @@ function currentProvider() {
 }
 
 export const isTranslationEnabled = () => currentProvider().enabled;
-
-// ---------- hot cache (Redis); disabled in tests ----------
-const hot = {
-  async mget(keys) {
-    if (config.isTest || !keys.length) return keys.map(() => null);
-    try {
-      return await getRedis().mget(keys.map((k) => `supershop:tr:${k}`));
-    } catch {
-      return keys.map(() => null);
-    }
-  },
-  async mset(entries) {
-    if (config.isTest || !entries.length) return;
-    try {
-      const pipe = getRedis().pipeline();
-      for (const [k, v] of entries) pipe.set(`supershop:tr:${k}`, v, 'EX', HOT_TTL_SEC);
-      await pipe.exec();
-    } catch {
-      // hot cache is best-effort
-    }
-  },
-};
 
 const monthKey = () => `i18n:chars:${new Date().toISOString().slice(0, 7)}`;
 export const getMonthlyUsage = () => getCounterValue(monthKey());
@@ -147,15 +122,10 @@ export async function translate({ texts, to, from = SOURCE_LANGUAGE }) {
   for (const e of entries) if (!e.m.translatable) settle(e, unmask(e.m.masked, e.m));
   let pending = entries.filter((e) => e.m.translatable);
 
-  // Cache: Redis hot cache, then Mongo.
-  const hotValues = await hot.mget(pending.map((e) => e.key));
-  pending = pending.filter((e, i) =>
-    hotValues[i] != null ? (settle(e, hotValues[i]), false) : true,
-  );
+  // Persistent translation cache in MongoDB.
   if (pending.length) {
     const rows = await repo.findCachedTranslations(pending.map((e) => e.key));
     const byKey = new Map(rows.map((r) => [r.key, r.text]));
-    await hot.mset(rows.map((r) => [r.key, r.text]));
     pending = pending.filter((e) =>
       byKey.has(e.key) ? (settle(e, byKey.get(e.key)), false) : true,
     );
@@ -236,7 +206,6 @@ export async function translate({ texts, to, from = SOURCE_LANGUAGE }) {
   for (const batch of chunk(retry)) await runBatch(batch, 1);
 
   await repo.insertCachedTranslations(stored);
-  await hot.mset(stored.map((r) => [r.key, r.text]));
   return { results, provider: provider.name, disabled: false };
 }
 

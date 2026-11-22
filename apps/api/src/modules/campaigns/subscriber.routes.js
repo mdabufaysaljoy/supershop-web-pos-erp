@@ -9,7 +9,6 @@ export function createNewsletterRouter() {
   const limiter = createRateLimiter({
     name: 'newsletter-subscribe',
     ...LIMITS.sensitive,
-    failClosed: true,
   });
 
   // Public newsletter opt-in
@@ -24,7 +23,6 @@ export function createSubscribersRouter() {
   const limiter = createRateLimiter({
     name: 'subscribers-subscribe',
     ...LIMITS.sensitive,
-    failClosed: true,
   });
 
   // Public subscription

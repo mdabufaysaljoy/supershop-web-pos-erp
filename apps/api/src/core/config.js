@@ -58,8 +58,6 @@ const schema = z
     MONGO_URI: z
       .string()
       .regex(/^mongodb(\+srv)?:\/\//, 'must start with mongodb:// or mongodb+srv://'),
-    REDIS_URL: z.string().regex(/^rediss?:\/\//, 'must start with redis:// or rediss://'),
-
     API_PUBLIC_URL: z.url(),
     STOREFRONT_URL: z.url(),
     ADMIN_URL: z.url(),

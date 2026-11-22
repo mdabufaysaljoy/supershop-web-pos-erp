@@ -14,7 +14,7 @@ import { setCategoryUsageCounter } from '../index.js';
 useMemoryMongo({ beforeAll, afterAll, afterEach });
 
 const PW = 'staff-pass-123';
-const up = { db: () => true, redis: async () => true };
+const up = { db: () => true };
 let app;
 const tokens = {};
 const jobs = [];

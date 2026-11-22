@@ -24,7 +24,7 @@ export function createAccountRouter({ getSchemas = () => defaults } = {}) {
   const r = express.Router();
   const write = [
     requireCsrfProtection(),
-    createRateLimiter({ name: 'account-write', ...LIMITS.accountWrite, failClosed: true }),
+    createRateLimiter({ name: 'account-write', ...LIMITS.accountWrite }),
   ];
   // One validate() per route: it REPLACES req.valid, so params and body are parsed together.
   const check = (name) =>

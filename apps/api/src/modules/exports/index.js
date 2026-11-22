@@ -1,6 +1,6 @@
 /** Universal Export & Report Builder module — public API. */
 export { createExportRouter } from './export.routes.js';
-export { startExportWorkers } from './export.jobs.js';
+export { startExportProcessing } from './export.jobs.js';
 export {
   cleanupExpiredExports,
   createExportJob,

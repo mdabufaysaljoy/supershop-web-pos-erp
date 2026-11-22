@@ -45,7 +45,7 @@ import * as repo from './transfer.repo.js';
 
 /**
  * Product bulk import/export (P1.7). Uploads are validated and stored privately, then processed
- * by a background job (BullMQ in production; inline runner in tests). Each product is written
+ * by background processing (process-local in production; inline runner in tests). Each product is written
  * through the products module (same validation, transactions, events and audit as the editor),
  * as the staff member who started the job, with their CURRENT permissions.
  */
@@ -66,7 +66,7 @@ const keyFor = (kind, ext) => {
 };
 
 /**
- * Runs a job `(jobId, type)`: BullMQ by default (set in transfer.jobs.js); tests run it inline.
+ * Runs a job `(jobId, type)` through transfer.jobs.js; tests run it inline.
  */
 let runner = async () => {
   throw new Error('Transfer runner not configured');
@@ -156,14 +156,14 @@ export async function startImport(actor, file, { mode, dryRun }) {
   return toJobDto(job);
 }
 
-/** Hands the job to the runner; a queue outage fails the job instead of leaving it 'queued'. */
+/** Hands the job to the runner; scheduling failures mark it failed instead of leaving it queued. */
 async function dispatch(job) {
   try {
     await runner(String(job._id), job.type);
   } catch (err) {
     logger.error(
       { err: { message: err.message }, jobId: String(job._id) },
-      'could not queue transfer',
+      'could not schedule transfer',
     );
     await repo.updateJob(job._id, {
       status: 'failed',
@@ -223,7 +223,7 @@ export async function downloadExport(actor, id) {
   };
 }
 
-// ---------------------------------------------------------------- jobs: run (worker)
+// ---------------------------------------------------------------- background processing
 
 /** Lookup maps for names/slugs used in files. */
 async function lookups() {

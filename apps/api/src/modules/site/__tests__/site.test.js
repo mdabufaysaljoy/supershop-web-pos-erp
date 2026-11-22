@@ -63,7 +63,7 @@ beforeEach(async () => {
   });
   await loadSettings();
   await Promise.all([Menu.init(), SiteLayout.init(), Page.init()]);
-  app = createApp({ checks: { db: () => true, redis: async () => true } });
+  app = createApp({ checks: { db: () => true } });
   await seedDefaultRoles();
   await ensureSuperAdmin({ name: 'Root Admin', email: 'root@shop.test', password: ADMIN_PW });
   rootToken = (

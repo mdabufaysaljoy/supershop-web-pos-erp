@@ -16,7 +16,7 @@ import * as repo from './notification.repo.js';
  * Three rules this file keeps:
  *  - the customer's language decides (`order.lang` / `customer.lang`), never the staff's;
  *  - nothing is ever sent without an enabled template AND an enabled channel;
- *  - a failure is recorded and retried by the queue, never swallowed and never fatal to the order.
+ *  - a failure is recorded and retried in the background, never swallowed or fatal to the order.
  */
 
 /** Seeds the built-in messages on first start. Safe to call repeatedly. */
@@ -112,8 +112,8 @@ const log = (entry) =>
     );
 
 /**
- * Sends one message. Called by the queue worker, so a provider being slow or down never holds up
- * an order; the worker's retries do the waiting.
+ * Sends one message. Called by background processing, so a slow provider never holds up an order;
+ * bounded retries do the waiting.
  * @param {{ event: string, channel: 'email'|'sms', to: string, lang?: string, vars?: object,
  *   orderId?: string | null, ref?: object | null, fetchImpl?: typeof fetch }} input
  * @returns {Promise<{ status: 'sent'|'skipped'|'failed' }>}
@@ -160,7 +160,7 @@ export async function sendNotification({
     return { status: 'sent' };
   } catch (err) {
     await log({ ...base, status: 'failed', error: err.message });
-    throw err; // the queue retries; the log already says what happened
+    throw err; // background processing retries; the log already says what happened
   }
 }
 

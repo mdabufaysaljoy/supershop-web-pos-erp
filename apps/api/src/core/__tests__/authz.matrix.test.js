@@ -9,7 +9,7 @@ import { registerCustomer } from '../../modules/customers/index.js';
 
 useMemoryMongo({ beforeAll, afterAll, afterEach });
 
-const up = { db: () => true, redis: async () => true };
+const up = { db: () => true };
 const PW = 'password-1234';
 
 describe('Security and Authorization Matrix Test Suite', () => {

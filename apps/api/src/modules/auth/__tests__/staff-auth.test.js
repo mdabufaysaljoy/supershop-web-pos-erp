@@ -13,7 +13,7 @@ useMemoryMongo({ beforeAll, afterAll, afterEach });
 const COOKIE = 'ss_rt_staff';
 const BASE = '/api/v1/auth/staff';
 const PASSWORD = 'correct-horse-9';
-const up = { db: () => true, redis: async () => true };
+const up = { db: () => true };
 
 let app;
 let staff;

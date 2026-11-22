@@ -9,6 +9,10 @@ export async function findCampaignById(id) {
   return Campaign.findById(id);
 }
 
+export function findScheduledCampaigns() {
+  return Campaign.find({ status: 'scheduled', scheduledAt: { $ne: null } }).lean();
+}
+
 export async function updateCampaign(id, mutateFn) {
   const doc = await Campaign.findById(id);
   if (!doc) return null;

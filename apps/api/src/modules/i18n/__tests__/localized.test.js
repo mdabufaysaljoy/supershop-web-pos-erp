@@ -132,7 +132,7 @@ describe('localized plugin', () => {
     expect(saved.name.ar).not.toBe(fakeAr('Blue shirt'));
   });
 
-  it('a failed translation is marked failed (and retried by the queue), English still served', async () => {
+  it('a failed translation is marked failed for retry while English remains served', async () => {
     translateFn = () => 'garbage with no tokens';
     const doc = await Item.create({ name: { en: 'Price {amount}' } });
     await expect(processTranslationJob(jobs.splice(0)[0])).rejects.toThrow(/failed to translate/);

@@ -1,9 +1,9 @@
 import { EVENTS, SOURCE_LANGUAGE } from '@supershop/shared';
 import mongoose from 'mongoose';
 import { sha256 } from '../../core/crypto.js';
+import { BACKGROUND_GROUPS, scheduleBackgroundTask } from '../../core/background.js';
 import { eventBus } from '../../core/events.js';
 import { logger } from '../../core/logger.js';
-import { enqueue, QUEUE_NAMES, registerWorker } from '../../core/queue.js';
 import {
   localizedFieldsOf,
   matchesLocalizedPath,
@@ -32,7 +32,7 @@ export async function processTranslationJob({ model, id, items, force = false })
   if (!fields) throw new Error(`Model "${model}" is not localized`);
   const Model = mongoose.model(model);
   const doc = await Model.findById(id).lean();
-  // Not visible yet (job ran before the creating transaction committed) → let the queue retry.
+  // Not visible yet (task ran before the creating transaction committed) → retry later.
   if (!doc) throw new TranslationRetryableError(`${model} ${id} not found`);
 
   // Re-evaluate against the CURRENT document (it may have changed since scheduling).
@@ -94,28 +94,32 @@ export async function processTranslationJob({ model, id, items, force = false })
 
   const name = stats.failed ? EVENTS.TRANSLATION_FAILED : EVENTS.TRANSLATION_COMPLETED;
   void eventBus.emit(name, { model, id, ...stats });
-  // Some failed → let BullMQ retry with backoff (provider may come back).
+  // Some failed → let the background executor retry with backoff (provider may come back).
   if (stats.failed)
     throw new TranslationRetryableError(`${stats.failed} field(s) failed to translate`);
   return stats;
 }
 
-/** Wires the plugin's scheduler to BullMQ and starts the worker (called from server.js). */
-export function startTranslationWorker({ concurrency = 2 } = {}) {
+/** Wires the localized plugin to process translations outside the request lifecycle. */
+export function startTranslationProcessor() {
   setTranslationScheduler(async (job) => {
     // Deterministic id: re-saving the same content doesn't pile up duplicate jobs.
     const jobId = `tr-${sha256(JSON.stringify(job)).slice(0, 32)}`;
     try {
-      await enqueue(QUEUE_NAMES.TRANSLATION, 'entity', job, { jobId, delay: 500 });
+      await scheduleBackgroundTask({
+        group: BACKGROUND_GROUPS.TRANSLATION,
+        name: 'entity',
+        id: jobId,
+        delay: 500,
+        attempts: 5,
+        backoffMs: 2_000,
+        run: () => processTranslationJob(job),
+      });
     } catch (err) {
-      // Never fail the user's save because Redis is down; "Retranslate all" can recover later.
       logger.error(
         { err: { message: err.message }, model: job.model },
-        'could not enqueue translation job',
+        'could not schedule translation task',
       );
     }
-  });
-  return registerWorker(QUEUE_NAMES.TRANSLATION, (job) => processTranslationJob(job.data), {
-    concurrency,
   });
 }

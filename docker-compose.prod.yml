@@ -1,44 +1,21 @@
 # ==============================================================================
 # Production Docker Compose for Supershop Monorepo
-# Orchestrates Redis (AOF), Node API, Admin SPA, Next.js Storefront,
-# Nginx Reverse Proxy (SSL + Gzip), and Certbot. MongoDB is hosted by Atlas.
+# Orchestrates the API, Admin SPA, Next.js Storefront, Nginx Reverse Proxy (SSL + Gzip),
+# and Certbot. MongoDB is hosted by Atlas.
 # ==============================================================================
 name: supershop-prod
 
 services:
-  # ---------------------------------------------------------------- Redis
-  redis:
-    image: redis:7.4-alpine
-    restart: always
-    command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
-    volumes:
-      - redis-data:/data
-    healthcheck:
-      test: ['CMD', 'redis-cli', 'ping']
-      interval: 10s
-      timeout: 3s
-      retries: 10
-      start_period: 5s
-    logging:
-      driver: json-file
-      options:
-        max-size: '20m'
-        max-file: '5'
-
   # ---------------------------------------------------------------- API Service
   api:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
     restart: always
-    depends_on:
-      redis:
-        condition: service_healthy
     env_file:
       - ${PRODUCTION_ENV_FILE:-.env.production}
     environment:
       - NODE_ENV=production
-      - REDIS_URL=redis://redis:6379
       - API_PORT=4000
       - MEDIA_LOCAL_DIR=/app/var/media
       - TRUST_PROXY=1
@@ -192,7 +169,6 @@ services:
         max-file: '3'
 
 volumes:
-  redis-data:
   media-data:
   backup-data:
   certbot-etc:

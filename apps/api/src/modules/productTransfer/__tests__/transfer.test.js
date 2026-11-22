@@ -45,13 +45,13 @@ const HEADER =
 beforeAll(async () => {
   dir = await mkdtemp(path.join(os.tmpdir(), 'transfer-test-'));
   setPrivateStorage(createLocalStorage({ rootDir: dir, publicUrl: 'private:' }));
-  setTransferRunner((id) => processTransferJob(id)); // inline instead of BullMQ
+  setTransferRunner((id) => processTransferJob(id)); // deterministic inline execution in tests
 });
 afterAll(() => rm(dir, { recursive: true, force: true }));
 
 beforeEach(async () => {
   await loadSettings();
-  app = createApp({ checks: { db: () => true, redis: async () => true } });
+  app = createApp({ checks: { db: () => true } });
   await seedDefaultRoles();
   await ensureSuperAdmin({ name: 'Root Admin', email: 'root@shop.test', password: PW });
   for (const [who, key] of [

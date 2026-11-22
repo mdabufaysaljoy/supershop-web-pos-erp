@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * VIP Club & Newsletter Signup Section
  */

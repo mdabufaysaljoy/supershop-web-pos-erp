@@ -1,5 +1,4 @@
-import { getRedis } from './redis.js';
-import { logger } from './logger.js';
+const cache = new Map();
 
 /**
  * Standard cache key namespaces.
@@ -14,71 +13,54 @@ export const CACHE_KEYS = {
   siteChromePattern: () => 'supershop:cache:site:chrome:*',
 };
 
-/**
- * Safe JSON parser.
- * @param {string | null} str
- */
-function safeJsonParse(str) {
-  if (!str) return null;
-  try {
-    return JSON.parse(str);
-  } catch {
-    return null;
-  }
-}
+/** Whether a cache entry still has time remaining. */
+const alive = (entry) => entry && entry.expiresAt > Date.now();
 
 /**
- * Gets a cached item by key from Redis.
+ * Gets an item from the process-local cache.
  * @template T
  * @param {string} key
  * @returns {Promise<T | null>}
  */
 export async function cacheGet(key) {
-  try {
-    const raw = await getRedis().get(key);
-    return safeJsonParse(raw);
-  } catch (err) {
-    logger.debug({ key, err: err.message }, 'Redis cache get error (falling through)');
+  const entry = cache.get(key);
+  if (!alive(entry)) {
+    cache.delete(key);
     return null;
   }
+  return structuredClone(entry.value);
 }
 
 /**
- * Sets a cached item in Redis with a TTL in seconds.
+ * Sets an item with a TTL in seconds.
  * @param {string} key
  * @param {unknown} value
  * @param {number} [ttlSeconds=300]
  * @returns {Promise<boolean>}
  */
 export async function cacheSet(key, value, ttlSeconds = 300) {
-  try {
-    const raw = JSON.stringify(value);
-    await getRedis().set(key, raw, 'EX', Math.max(1, ttlSeconds));
-    return true;
-  } catch (err) {
-    logger.debug({ key, err: err.message }, 'Redis cache set error');
-    return false;
-  }
+  cache.set(key, {
+    value: structuredClone(value),
+    expiresAt: Date.now() + Math.max(1, ttlSeconds) * 1000,
+  });
+  return true;
 }
 
 /**
- * Deletes one or more keys from Redis.
+ * Deletes one or more keys.
  * @param {...string} keys
  * @returns {Promise<number>}
  */
 export async function cacheDel(...keys) {
   const validKeys = keys.filter(Boolean);
   if (!validKeys.length) return 0;
-  try {
-    return await getRedis().del(...validKeys);
-  } catch (err) {
-    logger.debug({ keys: validKeys, err: err.message }, 'Redis cache delete error');
-    return 0;
-  }
+  let deleted = 0;
+  for (const key of validKeys) if (cache.delete(key)) deleted += 1;
+  return deleted;
 }
 
 /**
- * Cache-aside helper with graceful fallback to source on cache miss or Redis error.
+ * Cache-aside helper with source fallback on a cache miss.
  * @template T
  * @param {string} key
  * @param {number} ttlSeconds
@@ -99,36 +81,18 @@ export async function cacheRemember(key, ttlSeconds, fetcherFn) {
 }
 
 /**
- * Safely invalidates all keys matching a glob pattern using SCAN stream (never KEYS *).
+ * Invalidates keys matching the cache namespace's `*` wildcard patterns.
  * @param {string} pattern
  * @returns {Promise<number>} deleted count
  */
 export async function cacheInvalidatePattern(pattern) {
-  try {
-    const redis = getRedis();
-    const stream = redis.scanStream({ match: pattern, count: 100 });
-    let count = 0;
+  const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replaceAll('*', '.*');
+  const matcher = new RegExp(`^${escaped}$`);
+  let deleted = 0;
+  for (const key of cache.keys()) if (matcher.test(key) && cache.delete(key)) deleted += 1;
+  return deleted;
+}
 
-    return await new Promise((resolve) => {
-      stream.on('data', async (keys = []) => {
-        if (keys.length > 0) {
-          count += keys.length;
-          stream.pause();
-          try {
-            await redis.del(...keys);
-          } finally {
-            stream.resume();
-          }
-        }
-      });
-      stream.on('end', () => resolve(count));
-      stream.on('error', (err) => {
-        logger.debug({ pattern, err: err.message }, 'Redis scan stream error');
-        resolve(count);
-      });
-    });
-  } catch (err) {
-    logger.debug({ pattern, err: err.message }, 'Redis cache invalidate pattern error');
-    return 0;
-  }
+export function clearCache() {
+  cache.clear();
 }

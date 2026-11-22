@@ -17,7 +17,7 @@ import { createStaff, ensureSuperAdmin } from '../../staff/index.js';
 useMemoryMongo({ beforeAll, afterAll, afterEach });
 
 const PW = 'staff-pass-123';
-const up = { db: () => true, redis: async () => true };
+const up = { db: () => true };
 const PUBLIC = 'http://api.test/media';
 let app;
 let dir;

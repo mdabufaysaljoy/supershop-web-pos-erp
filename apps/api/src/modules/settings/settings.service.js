@@ -14,7 +14,7 @@ import * as repo from './settings.repo.js';
 /**
  * Settings registry runtime (CLAUDE.md §2.4).
  * - `getSetting(key)` is SYNCHRONOUS: values live in an in-memory cache loaded at startup and kept
- *   fresh by `settings.sync.js` (Redis pub/sub + periodic reload). Missing key → registry default.
+ *   fresh by `settings.sync.js` (periodic MongoDB reload). Missing key → registry default.
  * - Writes are validated with the definition's zod schema, permission-checked per group,
  *   transactional, and emit `settings.updated` (audited, secrets masked).
  */

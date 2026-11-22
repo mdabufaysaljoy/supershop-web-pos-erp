@@ -7,15 +7,14 @@ import { config } from './core/config.js';
 import { isDbReady } from './core/db.js';
 import { errorHandler, notFoundHandler, sendData } from './core/http.js';
 import { httpLogger } from './core/logger.js';
-import { pingRedis } from './core/redis.js';
 import { createRateLimiter, LIMITS } from './middleware/rateLimit.js';
 import { rejectUnsafeKeys } from './middleware/sanitize.js';
 import { mountModuleRoutes } from './modules/index.js';
 
-/** @typedef {{ db: () => boolean | Promise<boolean>, redis: () => boolean | Promise<boolean> }} ReadinessChecks */
+/** @typedef {{ db: () => boolean | Promise<boolean> }} ReadinessChecks */
 
 /** @type {ReadinessChecks} */
-const defaultChecks = { db: isDbReady, redis: () => pingRedis() };
+const defaultChecks = { db: isDbReady };
 
 /**
  * Builds the Express app without binding a port (tests mount it with supertest).
@@ -87,15 +86,12 @@ export function createApp({
   );
   // Readiness: dependencies reachable; 503 tells the load balancer to stop routing here.
   health.get('/ready', async (_req, res) => {
-    const [db, redis] = await Promise.all([
-      Promise.resolve(checks.db()).catch(() => false),
-      Promise.resolve(checks.redis()).catch(() => false),
-    ]);
-    const ready = startupReady() && db && redis;
+    const db = await Promise.resolve(checks.db()).catch(() => false);
+    const ready = startupReady() && db;
     res.setHeader('Cache-Control', 'no-store');
     sendData(
       res,
-      { status: ready ? 'ready' : 'not_ready', checks: { db, redis } },
+      { status: ready ? 'ready' : 'not_ready', checks: { db } },
       { status: ready ? 200 : 503 },
     );
   });

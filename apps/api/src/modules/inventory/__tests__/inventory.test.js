@@ -71,7 +71,7 @@ beforeEach(async () => {
   setTranslationScheduler(async () => {});
   await loadSettings();
   await Promise.all([StockLevel.init(), StockOperation.init(), StockMovement.init()]);
-  app = createApp({ checks: { db: () => true, redis: async () => true } });
+  app = createApp({ checks: { db: () => true } });
   await seedDefaultRoles();
   await ensureSuperAdmin({ name: 'Root Admin', email: 'root@shop.test', password: PW });
   await login('root');

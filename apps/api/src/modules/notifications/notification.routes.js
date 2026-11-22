@@ -28,7 +28,7 @@ export function createNotificationRouter({ schemas = defaults, deps = {} } = {})
   r.get('/logs', validate({ query: schemas.logQuery }), c.logs);
   r.post(
     '/test',
-    createRateLimiter({ name: 'notification-test', ...LIMITS.sensitive, failClosed: true }),
+    createRateLimiter({ name: 'notification-test', ...LIMITS.sensitive }),
     validate({ body: schemas.test }),
     c.test(deps),
   );

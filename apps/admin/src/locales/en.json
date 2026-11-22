@@ -852,7 +852,7 @@
       "title": "Translation status",
       "description": "Background translation of products, pages and other content.",
       "providerOff": "Automatic translation is off, so new content stays in English until you enable an engine and retry.",
-      "unavailable": "The job queue is unreachable right now (Redis). Translation will resume automatically.",
+      "unavailable": "Background translation status is temporarily unavailable.",
       "counts": {
         "waiting": "Waiting",
         "active": "Running",
@@ -2920,7 +2920,7 @@
         "title": "Universal Background Exports",
         "badge": "Exports",
         "description": "Asynchronous Excel/CSV reports, formula injection defense, and secure private download links.",
-        "p1": "Exports for orders, products, customers, and inventory run asynchronously in the background via BullMQ.",
+        "p1": "Exports for orders, products, customers, and inventory run asynchronously in the background.",
         "p2": "CSV exports include UTF-8 Byte Order Marks (BOM) for Excel Arabic compatibility and prefix dangerous formula characters (=, +, -, @) to prevent injection.",
         "p3": "Download links remain privately accessible for 24 hours before automatic expiration."
       }

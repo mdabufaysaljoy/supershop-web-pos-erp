@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # Database Backup Script for Supershop (P10.3)
-# Dumps MongoDB database to a compressed archive and triggers Redis BGSAVE.
+# Dumps the MongoDB Atlas database to a compressed archive.
 # ==============================================================================
 set -euo pipefail
 
@@ -17,8 +17,6 @@ read_env() {
 }
 
 MONGO_URI="${MONGO_URI:-$(read_env MONGO_URI)}"
-REDIS_URL="${REDIS_URL:-$(read_env REDIS_URL)}"
-REDIS_URL="${REDIS_URL:-redis://127.0.0.1:6379}"
 BACKUP_DIR="${BACKUP_DIR:-${ROOT_DIR}/var/backups}"
 RETENTION_DAYS="${RETENTION_DAYS:-7}"
 
@@ -55,16 +53,6 @@ if [ ! -f "${BACKUP_FILE}" ]; then
   exit 1
 fi
 
-# Trigger Redis BGSAVE if redis-cli is present and reachable
-REDIS_SAVED=false
-if command -v redis-cli >/dev/null 2>&1; then
-  if redis-cli -u "${REDIS_URL}" ping >/dev/null 2>&1; then
-    echo "--> Triggering Redis BGSAVE..."
-    redis-cli -u "${REDIS_URL}" bgsave >/dev/null 2>&1 || true
-    REDIS_SAVED=true
-  fi
-fi
-
 # Compute SHA-256 and size
 if command -v shasum >/dev/null 2>&1; then
   CHECKSUM="$(shasum -a 256 "${BACKUP_FILE}" | awk '{print $1}')"
@@ -83,7 +71,6 @@ cat <<EOF > "${MANIFEST_FILE}"
   "file": "$(basename "${BACKUP_FILE}")",
   "sizeBytes": ${FILE_SIZE},
   "sha256": "${CHECKSUM}",
-  "redisBgSave": ${REDIS_SAVED},
   "status": "success"
 }
 EOF

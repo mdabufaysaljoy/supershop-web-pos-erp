@@ -41,7 +41,7 @@ export function localizedFieldsOf(modelName) {
 
 /** @type {(job: { model: string, id: string, items: { field: string, lang: string }[] }) => Promise<void>} */
 let scheduler = async () => {};
-/** Installed by i18n.jobs.js (BullMQ) or by tests. */
+/** Installed by i18n.jobs.js or by tests. */
 export function setTranslationScheduler(fn) {
   scheduler = fn;
 }

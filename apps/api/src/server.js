@@ -1,19 +1,14 @@
 import { createApp } from './app.js';
 import { config } from './core/config.js';
 import { connectDb, disconnectDb } from './core/db.js';
+import { closeBackgroundTasks } from './core/background.js';
 import { logger } from './core/logger.js';
-import { closeQueues } from './core/queue.js';
-import { closeRedis } from './core/redis.js';
-import { loadLanguages, startTranslationWorker } from './modules/i18n/index.js';
-import { startTransferWorkers } from './modules/productTransfer/index.js';
-import { startExportWorkers } from './modules/exports/index.js';
+import { loadLanguages, startTranslationProcessor } from './modules/i18n/index.js';
+import { startTransferProcessing } from './modules/productTransfer/index.js';
+import { startExportProcessing } from './modules/exports/index.js';
 import { ensureSearchIndex } from './modules/search/index.js';
-import {
-  seedNotificationTemplates,
-  startNotificationWorkers,
-} from './modules/notifications/index.js';
-import { startCampaignWorkers } from './modules/campaigns/index.js';
-import { startTrackingWorkers } from './modules/tracking/index.js';
+import { seedNotificationTemplates } from './modules/notifications/index.js';
+import { startCampaignScheduler } from './modules/campaigns/index.js';
 import { seedPaymentMethods } from './modules/paymentMethods/index.js';
 import { loadSettings, startSettingsSync, stopSettingsSync } from './modules/settings/index.js';
 
@@ -39,12 +34,10 @@ async function main() {
   await loadLanguages();
   await seedPaymentMethods(); // a shop always has its built-in methods (P4.2); no-op after the first start
   await seedNotificationTemplates(); // and its built-in messages (P4.5)
-  startNotificationWorkers();
-  startCampaignWorkers();
-  startTranslationWorker();
-  startTrackingWorkers();
-  await startTransferWorkers();
-  await startExportWorkers();
+  await startCampaignScheduler();
+  startTranslationProcessor();
+  await startTransferProcessing();
+  await startExportProcessing();
   await ensureSearchIndex(); // builds the index in the background on first start
   startupReady = true;
   logger.info('api startup complete');
@@ -61,8 +54,7 @@ async function main() {
 
     await new Promise((resolve) => server.close(resolve));
     await stopSettingsSync();
-    await closeQueues();
-    await closeRedis();
+    await closeBackgroundTasks();
     await disconnectDb();
     logger.info('shutdown complete');
     process.exit(exitCode);

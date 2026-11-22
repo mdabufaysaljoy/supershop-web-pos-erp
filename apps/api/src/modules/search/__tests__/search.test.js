@@ -49,7 +49,7 @@ beforeEach(async () => {
   jobs = [];
   setTranslationScheduler(async (job) => jobs.push(job));
   await loadSettings();
-  app = createApp({ checks: { db: () => true, redis: async () => true } });
+  app = createApp({ checks: { db: () => true } });
   await seedDefaultRoles();
   await ensureSuperAdmin({ name: 'Root Admin', email: 'root@shop.test', password: PW });
   token = (

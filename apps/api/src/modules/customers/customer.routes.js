@@ -31,7 +31,7 @@ export function createCustomerRouter({
   // Public customer registration
   r.post(
     '/register',
-    createRateLimiter({ name: 'customer-register', ...LIMITS.register, failClosed: true }),
+    createRateLimiter({ name: 'customer-register', ...LIMITS.register }),
     validate({ body: () => getSchemas().customerRegister }),
     c.register,
   );

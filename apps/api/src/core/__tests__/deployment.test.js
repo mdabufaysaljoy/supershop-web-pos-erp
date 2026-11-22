@@ -159,4 +159,51 @@ describe('Production Deployment Hardening (P10.27)', () => {
     expect(content).toContain('secrets.VPS_HOST');
     expect(content).toContain('tools/deploy/deploy.sh');
   });
+
+  it('provides a safe single-process PM2 topology for host deployments', async () => {
+    const ecosystemPath = path.join(ROOT_DIR, 'tools/deploy/pm2/ecosystem.config.cjs');
+    expect(fs.existsSync(ecosystemPath)).toBe(true);
+
+    const { default: ecosystem } = await import(`${ecosystemPath}?test=${Date.now()}`);
+    expect(ecosystem.apps.map((app) => app.name)).toEqual([
+      'supershop-api',
+      'supershop-storefront',
+    ]);
+
+    const api = ecosystem.apps.find((app) => app.name === 'supershop-api');
+    const storefront = ecosystem.apps.find((app) => app.name === 'supershop-storefront');
+    expect(api).toMatchObject({
+      script: 'apps/api/src/server.js',
+      instances: 1,
+      exec_mode: 'fork',
+    });
+    expect(api.node_args).toContain('--env-file=.env.production');
+    expect(storefront).toMatchObject({
+      script: 'node_modules/next/dist/bin/next',
+      instances: 1,
+      exec_mode: 'fork',
+    });
+    expect(storefront.args).toContain('-H 127.0.0.1 -p 3000');
+  });
+
+  it('provides the system Nginx site and an explicit enablement symlink', () => {
+    const sitePath = path.join(ROOT_DIR, 'tools/deploy/nginx/sites-available/supershop');
+    const guidePath = path.join(ROOT_DIR, 'docs/PM2_DEPLOYMENT.md');
+    const site = fs.readFileSync(sitePath, 'utf8');
+    const guide = fs.readFileSync(guidePath, 'utf8');
+
+    expect(site).toContain('server 127.0.0.1:4000;');
+    expect(site).toContain('server 127.0.0.1:3000;');
+    expect(site).toContain('server_name sijdasupershop.com;');
+    expect(site).toContain('server_name admin.sijdasupershop.com;');
+    expect(site).toContain('server_name api.sijdasupershop.com;');
+    expect(site).toContain('root /opt/supershop/apps/admin/dist;');
+    expect(site).toContain('alias /opt/supershop/var/media/;');
+    expect(site).toContain('location /api/');
+    expect(site).toContain('/etc/letsencrypt/live/sijdasupershop.com/fullchain.pem');
+    expect(guide).toContain(
+      'ln -sfn /etc/nginx/sites-available/supershop /etc/nginx/sites-enabled/supershop',
+    );
+    expect(guide).toContain('curl -fsS https://api.sijdasupershop.com/api/v1/health/ready');
+  });
 });

@@ -1,5 +1,8 @@
 # Production deployment with Docker
 
+For a host-based deployment using PM2 and system Nginx instead of Docker, follow
+[`PM2_DEPLOYMENT.md`](./PM2_DEPLOYMENT.md).
+
 This deployment publishes:
 
 - Storefront: `https://sijdasupershop.com`

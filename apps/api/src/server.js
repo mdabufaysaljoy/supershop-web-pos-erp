@@ -24,6 +24,15 @@ import { loadSettings, startSettingsSync, stopSettingsSync } from './modules/set
 const SHUTDOWN_TIMEOUT_MS = 15_000;
 
 async function main() {
+  let startupReady = false;
+  const app = createApp({ startupReady: () => startupReady });
+  const server = app.listen(config.API_PORT, () => {
+    logger.info({ port: config.API_PORT, env: config.NODE_ENV }, 'api listening');
+  });
+  // Slightly above typical proxy keep-alive (Nginx 75s) to avoid 502s on reused sockets.
+  server.keepAliveTimeout = 76_000;
+  server.headersTimeout = 77_000;
+
   await connectDb();
   logger.info({ overrides: await loadSettings() }, 'settings loaded');
   await startSettingsSync();
@@ -37,14 +46,8 @@ async function main() {
   await startTransferWorkers();
   await startExportWorkers();
   await ensureSearchIndex(); // builds the index in the background on first start
-
-  const app = createApp();
-  const server = app.listen(config.API_PORT, () => {
-    logger.info({ port: config.API_PORT, env: config.NODE_ENV }, 'api listening');
-  });
-  // Slightly above typical proxy keep-alive (Nginx 75s) to avoid 502s on reused sockets.
-  server.keepAliveTimeout = 76_000;
-  server.headersTimeout = 77_000;
+  startupReady = true;
+  logger.info('api startup complete');
 
   let shuttingDown = false;
   async function shutdown(reason, exitCode = 0) {

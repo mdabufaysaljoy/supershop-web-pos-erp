@@ -144,6 +144,8 @@ describe('Production Deployment Hardening (P10.27)', () => {
     expect(initSsl).not.toContain('up -d mongo');
     expect(compose).toContain('API_INTERNAL_URL=${API_INTERNAL_URL:-http://api:4000}');
     expect(compose).toContain('SITE_URL: ${SITE_URL}');
+    expect(compose).toContain('/api/v1/health/ready');
+    expect(deploy).toContain('--connect-timeout 2 --max-time 5');
   });
 
   it('CI/CD deploy workflow exists and is properly structured', () => {

@@ -23,6 +23,14 @@ describe('app', () => {
     expect(bad.body.data.checks).toEqual({ db: true, redis: false });
   });
 
+  it('stays not ready until application startup is complete', async () => {
+    const res = await request(createApp({ checks: up, startupReady: () => false })).get(
+      '/api/v1/health/ready',
+    );
+    expect(res.status).toBe(503);
+    expect(res.body.data).toEqual({ status: 'not_ready', checks: { db: true, redis: true } });
+  });
+
   it('assigns a request id, or reuses a well-formed incoming one', async () => {
     const app = createApp({ checks: up });
     const gen = await request(app).get('/api/v1/nope');

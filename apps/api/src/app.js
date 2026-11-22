@@ -21,10 +21,11 @@ const defaultChecks = { db: isDbReady, redis: () => pingRedis() };
  * Builds the Express app without binding a port (tests mount it with supertest).
  * Order: request id/logging → security headers → CORS → rate limit → body/cookie parsing →
  * unsafe-key guard → routes → 404 → errors.
- * @param {{ checks?: ReadinessChecks, corsOrigins?: readonly string[], storage?: object }} [deps]
+ * @param {{ checks?: ReadinessChecks, startupReady?: () => boolean, corsOrigins?: readonly string[], storage?: object }} [deps]
  */
 export function createApp({
   checks = defaultChecks,
+  startupReady = () => true,
   corsOrigins = config.CORS_ORIGINS,
   storage = getStorage(),
 } = {}) {
@@ -90,7 +91,7 @@ export function createApp({
       Promise.resolve(checks.db()).catch(() => false),
       Promise.resolve(checks.redis()).catch(() => false),
     ]);
-    const ready = db && redis;
+    const ready = startupReady() && db && redis;
     res.setHeader('Cache-Control', 'no-store');
     sendData(
       res,

@@ -54,7 +54,7 @@ HEALTHY=false
 
 while [ $ATTEMPT -le $MAX_ATTEMPTS ]; do
   echo "    [Attempt $ATTEMPT/$MAX_ATTEMPTS] Probing API readiness..."
-  if "${COMPOSE[@]}" exec -T api curl -s -f http://127.0.0.1:4000/api/v1/health/ready >/dev/null 2>&1; then
+  if "${COMPOSE[@]}" exec -T api curl --connect-timeout 2 --max-time 5 -s -f http://127.0.0.1:4000/api/v1/health/ready >/dev/null 2>&1; then
     HEALTHY=true
     break
   fi
@@ -72,7 +72,7 @@ fi
 echo "--> API readiness check: PASSED"
 
 # Verify Storefront probe
-if "${COMPOSE[@]}" exec -T storefront curl -s -f http://127.0.0.1:3000/ >/dev/null 2>&1; then
+if "${COMPOSE[@]}" exec -T storefront curl --connect-timeout 2 --max-time 10 -s -f http://127.0.0.1:3000/ >/dev/null 2>&1; then
   echo "--> Storefront check: PASSED"
 else
   echo "Warning: Storefront response check returned non-200, continuing."

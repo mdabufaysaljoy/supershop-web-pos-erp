@@ -32,8 +32,8 @@ RUN mkdir -p /app/var/media /app/var/backups && \
 USER node
 EXPOSE 4000
 
-# Health check using the API liveness endpoint
+# Container traffic is safe only after the complete application startup sequence.
 HEALTHCHECK --interval=20s --timeout=5s --start-period=15s --retries=3 \
-  CMD curl -f http://127.0.0.1:4000/api/v1/health || exit 1
+  CMD curl --connect-timeout 2 --max-time 5 -f http://127.0.0.1:4000/api/v1/health/ready || exit 1
 
 CMD ["node", "apps/api/src/server.js"]

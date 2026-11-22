@@ -204,6 +204,9 @@ describe('Production Deployment Hardening (P10.27)', () => {
     expect(guide).toContain(
       'ln -sfn /etc/nginx/sites-available/supershop /etc/nginx/sites-enabled/supershop',
     );
+    expect(guide.match(/npm ci --include=dev/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(guide).toContain('test -f node_modules/next/dist/bin/next');
+    expect(guide).toContain('test -f node_modules/vite/bin/vite.js');
     expect(guide).toContain('curl -fsS https://api.sijdasupershop.com/api/v1/health/ready');
   });
 });

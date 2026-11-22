@@ -52,7 +52,8 @@ sudo mkdir -p /opt/supershop
 sudo chown "$USER":"$USER" /opt/supershop
 git clone YOUR_REPOSITORY_URL /opt/supershop
 cd /opt/supershop
-npm ci
+# Production mode may make npm omit build tools unless they are explicitly included.
+npm ci --include=dev
 mkdir -p var/media var/private var/logs
 chmod 700 var/private
 ```
@@ -105,7 +106,17 @@ In MongoDB Atlas, allow the server's public IP under Network Access and create a
 
 ## 5. Build the storefront and admin panel
 
-Load the root production environment explicitly for both builds:
+The server needs the workspace build dependencies during this step. Confirm that the clean install completed and that both framework executables are present before building:
+
+```bash
+cd /opt/supershop
+npm ci --include=dev
+test -f node_modules/next/dist/bin/next
+test -f node_modules/vite/bin/vite.js
+npm ls next vite
+```
+
+If either `test` command fails, stop here: inspect the `npm ci --include=dev` output and do not start PM2 with an incomplete install. Load the root production environment explicitly for both builds:
 
 ```bash
 cd /opt/supershop
@@ -226,7 +237,7 @@ Use browser developer tools on both sites and confirm `/api/v1/...` requests ret
 ```bash
 cd /opt/supershop
 git pull --ff-only
-npm ci
+npm ci --include=dev
 node --env-file=.env.production node_modules/next/dist/bin/next build apps/storefront
 cd /opt/supershop/apps/admin
 node --env-file=../../.env.production ../../node_modules/vite/bin/vite.js build

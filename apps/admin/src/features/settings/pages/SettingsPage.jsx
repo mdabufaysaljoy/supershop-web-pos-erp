@@ -10,6 +10,7 @@ import { LoyaltyTab } from '@/features/loyalty/pages/LoyaltyTab';
 import { TrackingPage } from '@/features/tracking/pages/TrackingPage';
 import { useCan } from '@/lib/permissions';
 import { LanguagesTab } from './LanguagesTab';
+import { MediaSettingsTab } from './MediaSettingsTab';
 
 /** Settings tabs are addressable through ?tab= and filtered to the staff member's permissions. */
 const TABS = [
@@ -36,6 +37,12 @@ const TABS = [
     label: 'settings.tabs.notifications',
     permission: P.SETTINGS_VIEW,
     Component: NotificationsTab,
+  },
+  {
+    id: 'media',
+    label: 'settings.tabs.media',
+    permission: P.SETTINGS_VIEW,
+    Component: MediaSettingsTab,
   },
   {
     id: 'languages',

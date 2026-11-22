@@ -88,7 +88,7 @@ export async function processImage(buf, { maxDimension, quality }) {
     try {
       const { data, info } = await sharp(buf, { ...input, animated })
         .resize({ width: size, height: size, fit: 'inside', withoutEnlargement: true })
-        .webp({ quality, effort: 4 })
+        .webp({ quality, effort: 5, smartSubsample: true })
         .toBuffer({ resolveWithObject: true });
       return {
         name,

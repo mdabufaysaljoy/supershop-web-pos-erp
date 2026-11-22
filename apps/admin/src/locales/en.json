@@ -740,7 +740,31 @@
       "payments": "Payments",
       "printing": "Printing",
       "notifications": "Notifications",
+      "media": "Images",
       "tracking": "Tracking"
+    },
+    "media": {
+      "title": "Automatic image optimization",
+      "description": "Every uploaded image is resized when needed, compressed and saved as WebP for faster storefront pages.",
+      "active": "Active",
+      "inputLabel": "Accepted uploads",
+      "inputValue": "JPEG, PNG, WebP, GIF, AVIF",
+      "outputLabel": "Saved format",
+      "outputValue": "Optimized WebP",
+      "privacyLabel": "Hidden metadata",
+      "privacyValue": "Removed automatically",
+      "qualityTitle": "WebP quality",
+      "qualityDescription": "Balance storefront image detail against download size. The recommended range is 75–85%.",
+      "qualityLabel": "WebP image quality",
+      "qualityTone": {
+        "small": "Smallest downloads with more visible compression",
+        "balanced": "Balanced detail and file size",
+        "detail": "Sharper images with larger downloads"
+      },
+      "smallerFiles": "Smaller files",
+      "sharperImages": "Sharper images",
+      "futureUploadsNote": "This setting applies to new uploads. Images already in the media library are not reprocessed.",
+      "save": "Save image settings"
     },
     "loyalty": {
       "title": "Loyalty & Rewards Program",

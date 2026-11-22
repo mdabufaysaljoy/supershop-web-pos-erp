@@ -65,6 +65,28 @@ describe('processImage', () => {
     ]);
   });
 
+  it('uses the selected quality to trade file size for detail', async () => {
+    let state = 0x12345678;
+    const pixels = Buffer.alloc(600 * 400 * 3);
+    for (let i = 0; i < pixels.length; i += 1) {
+      state ^= state << 13;
+      state ^= state >>> 17;
+      state ^= state << 5;
+      pixels[i] = state & 0xff;
+    }
+    const input = await sharp(pixels, { raw: { width: 600, height: 400, channels: 3 } })
+      .png({ compressionLevel: 0 })
+      .toBuffer();
+    const low = await processImage(input, { ...OPTS, quality: 50 });
+    const high = await processImage(input, { ...OPTS, quality: 95 });
+    const lowFull = low.variants.find((variant) => variant.name === 'full');
+    const highFull = high.variants.find((variant) => variant.name === 'full');
+
+    expect(lowFull.bytes).toBeLessThan(highFull.bytes);
+    expect(highFull.bytes).toBeLessThan(input.length);
+    expect((await sharp(lowFull.data).metadata()).format).toBe('webp');
+  });
+
   it('strips metadata (EXIF/GPS) and applies EXIF orientation', async () => {
     const withExif = await sharp({
       create: { width: 40, height: 20, channels: 3, background: '#fff' },

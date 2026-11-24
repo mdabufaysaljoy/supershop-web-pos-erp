@@ -95,6 +95,10 @@ describe('reading', () => {
   it('filters by group', async () => {
     const res = await as('ops').get('/api/v1/settings?group=tax');
     expect(res.body.data.map((s) => s.key).sort()).toEqual([
+      'tax.onlineEnabled',
+      'tax.onlinePricesIncludeVat',
+      'tax.posEnabled',
+      'tax.posPricesIncludeVat',
       'tax.pricesIncludeVat',
       'tax.vatNumber',
       'tax.vatRateBps',

@@ -11,9 +11,16 @@ import { TrackingPage } from '@/features/tracking/pages/TrackingPage';
 import { useCan } from '@/lib/permissions';
 import { LanguagesTab } from './LanguagesTab';
 import { MediaSettingsTab } from './MediaSettingsTab';
+import { TaxSettingsTab } from './TaxSettingsTab';
 
 /** Settings tabs are addressable through ?tab= and filtered to the staff member's permissions. */
 const TABS = [
+  {
+    id: 'tax',
+    label: 'settings.tabs.tax',
+    permission: P.SETTINGS_VIEW,
+    Component: TaxSettingsTab,
+  },
   {
     id: 'payments',
     label: 'settings.tabs.payments',
@@ -65,7 +72,8 @@ export function SettingsPage() {
   const [params, setParams] = useSearchParams();
   const tabs = TABS.filter((tab) => can(tab.permission));
   const requested = params.get('tab');
-  const active = tabs.find((tab) => tab.id === requested) ?? tabs[0];
+  const resolvedRequest = requested === 'store' ? 'payments' : requested;
+  const active = tabs.find((tab) => tab.id === resolvedRequest) ?? tabs[0];
   useEffect(() => {
     if (requested !== active.id) setParams({ tab: active.id }, { replace: true });
   }, [active.id, requested, setParams]);

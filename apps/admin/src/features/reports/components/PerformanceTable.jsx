@@ -105,9 +105,6 @@ export function PerformanceTable({
                       onSort={handleSort}
                     />
                   </th>
-                  <th className="py-2.5 px-3 text-right font-semibold">
-                    {t('reports.columns.net')}
-                  </th>
                   <th className="py-2.5 px-3 text-right font-semibold w-28">
                     {t('reports.columns.share')}
                   </th>
@@ -153,9 +150,6 @@ export function PerformanceTable({
                       </td>
                       <td className="py-2.5 px-3 text-right font-semibold text-foreground">
                         {fmt.money(item.revenue ?? 0)}
-                      </td>
-                      <td className="py-2.5 px-3 text-right text-muted-foreground">
-                        {fmt.money(item.net ?? 0)}
                       </td>
                       <td className="py-2.5 px-3 text-right">
                         <div className="flex items-center justify-end gap-2">

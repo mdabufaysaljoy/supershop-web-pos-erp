@@ -120,6 +120,20 @@ const DEFINITIONS = [
 
   // ---------- tax ----------
   {
+    key: 'tax.onlineEnabled',
+    group: 'tax',
+    schema: bool(),
+    default: true,
+    public: true,
+  },
+  {
+    key: 'tax.posEnabled',
+    group: 'tax',
+    schema: bool(),
+    default: true,
+    public: true,
+  },
+  {
     key: 'tax.vatRateBps',
     group: 'tax',
     schema: int(0, 10_000),
@@ -128,6 +142,20 @@ const DEFINITIONS = [
   },
   {
     key: 'tax.pricesIncludeVat',
+    group: 'tax',
+    schema: bool(),
+    default: DEFAULTS.pricesIncludeVat,
+    public: true,
+  },
+  {
+    key: 'tax.onlinePricesIncludeVat',
+    group: 'tax',
+    schema: bool(),
+    default: DEFAULTS.pricesIncludeVat,
+    public: true,
+  },
+  {
+    key: 'tax.posPricesIncludeVat',
     group: 'tax',
     schema: bool(),
     default: DEFAULTS.pricesIncludeVat,

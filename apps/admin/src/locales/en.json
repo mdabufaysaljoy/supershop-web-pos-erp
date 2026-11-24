@@ -277,6 +277,8 @@
     "kpis": {
       "totalSales": "Total sales",
       "netSales": "Net sales",
+      "grossProfit": "Gross profit",
+      "profitMargin": "Profit margin",
       "orders": "Orders",
       "aov": "Average order value",
       "itemsSold": "Items sold",
@@ -738,10 +740,30 @@
       "languages": "Languages",
       "loyalty": "Loyalty & Rewards",
       "payments": "Payments",
+      "tax": "VAT & Tax",
       "printing": "Printing",
       "notifications": "Notifications",
       "media": "Images",
       "tracking": "Tracking"
+    },
+    "tax": {
+      "title": "VAT configuration",
+      "description": "Control the VAT rate and how catalogue prices are interpreted for each sales channel.",
+      "rate": "VAT rate",
+      "vatNumber": "Saudi VAT registration number",
+      "enabled": "Charge VAT on this channel",
+      "enabledHelp": "When disabled, sales on this channel use a zero VAT rate.",
+      "included": "Catalogue prices already include VAT",
+      "includedHelp": "When off, VAT is added on top of the catalogue price at checkout.",
+      "online": {
+        "title": "Online store",
+        "description": "Applies to storefront carts and online checkout."
+      },
+      "pos": {
+        "title": "Point of sale",
+        "description": "Applies to counter quotations, sales and exchanges."
+      },
+      "save": "Save VAT settings"
     },
     "media": {
       "title": "Automatic image optimization",
@@ -1021,6 +1043,11 @@
     "readOnly": "You can view this product but not change it.",
     "delete": "Delete product",
     "confirmDelete": "Delete this product? It disappears from the shop; past orders keep their copy.",
+    "deleteSelected": "Delete selected ({{count}})",
+    "confirmBulkDelete": "Delete {{count}} selected products? They disappear from the shop; past orders keep their copies.",
+    "bulkDeleteSuccess": "{{count}} products deleted.",
+    "selectPage": "Select all products on this page",
+    "selectProduct": "Select {{name}}",
     "status": {
       "draft": "Draft",
       "active": "Active",

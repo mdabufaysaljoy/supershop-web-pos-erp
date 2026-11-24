@@ -260,6 +260,27 @@ export async function getDashboardOverview(
     inventory: inventoryHealth,
   };
 
+  if (actor.can(PERMISSIONS.PRODUCT_VIEW_COST)) {
+    const currentMargin =
+      current.netSales > 0
+        ? Number(((current.totalProfit / current.netSales) * 100).toFixed(1))
+        : 0;
+    const previousMargin =
+      previous.netSales > 0
+        ? Number(((previous.totalProfit / previous.netSales) * 100).toFixed(1))
+        : 0;
+    kpis.grossProfit = {
+      current: current.totalProfit,
+      previous: previous.totalProfit,
+      changePercent: calculateDeltaPercent(current.totalProfit, previous.totalProfit),
+    };
+    kpis.profitMargin = {
+      current: currentMargin,
+      previous: previousMargin,
+      changePercent: calculateDeltaPercent(currentMargin, previousMargin),
+    };
+  }
+
   const continuousTimeSeries = fillTimeSeriesBuckets(ordersData.timeSeries, {
     start,
     end,
@@ -458,10 +479,11 @@ export async function getPerformanceReport(
     averageOrderValue: totalOrders > 0 ? Math.round(totalRevenue / totalOrders) : 0,
   };
 
-  if (includeCost && dimension === 'product') {
-    summary.totalCost = totalCost;
-    summary.totalProfit = totalProfit;
-    summary.overallMargin = totalNet > 0 ? Number(((totalProfit / totalNet) * 100).toFixed(1)) : 0;
+  if (includeCost) {
+    summary.totalCost = totals.totalCost ?? totalCost;
+    summary.totalProfit = totals.totalProfit ?? totalProfit;
+    summary.overallMargin =
+      totalNet > 0 ? Number(((summary.totalProfit / totalNet) * 100).toFixed(1)) : 0;
   }
 
   const chart = enrichedItems.slice(0, 10).map((i) => ({

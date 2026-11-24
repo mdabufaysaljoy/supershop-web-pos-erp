@@ -16,6 +16,8 @@ export const remove = async (req, res) => {
   await service.deleteProduct(req.access, req.valid.params.id);
   sendNoContent(res);
 };
+export const bulkRemove = async (req, res) =>
+  sendData(res, await service.deleteProducts(req.access, req.valid.body.ids));
 export const publicGet = async (req, res) => {
   const lang = requestLanguage(req, req.valid.query.lang);
   res.set('Cache-Control', 'public, max-age=60');

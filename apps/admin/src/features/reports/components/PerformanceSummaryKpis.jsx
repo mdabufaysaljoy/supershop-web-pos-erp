@@ -1,4 +1,4 @@
-import { Coins, DollarSign, PackageCheck, Receipt, ShoppingBag, TrendingUp } from 'lucide-react';
+import { Coins, DollarSign, PackageCheck, Receipt, ShoppingBag } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Card, CardContent } from '@/components/ui/card';
 import { fmt } from '@/lib/format';
@@ -8,7 +8,6 @@ export function PerformanceSummaryKpis({ summary = {} }) {
 
   const {
     totalRevenue = 0,
-    totalNet = 0,
     totalOrders = 0,
     totalUnits = 0,
     averageOrderValue = 0,
@@ -23,13 +22,6 @@ export function PerformanceSummaryKpis({ summary = {} }) {
       icon: DollarSign,
       accent: 'border-t-blue-500',
       badgeClass: 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400',
-    },
-    {
-      title: t('reports.metrics.netSales'),
-      value: fmt.money(totalNet),
-      icon: TrendingUp,
-      accent: 'border-t-indigo-500',
-      badgeClass: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400',
     },
     {
       title: t('reports.metrics.unitsSold'),

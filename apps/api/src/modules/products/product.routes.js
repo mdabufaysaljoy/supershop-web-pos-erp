@@ -54,6 +54,12 @@ export function createProductRouter({ schemas = createProductSchemas() } = {}) {
   r.get('/', requirePermission(P.PRODUCT_VIEW), validate({ query: schemas.listQuery }), c.list);
   r.get('/:id', requirePermission(P.PRODUCT_VIEW), id, c.get);
   r.post('/', requirePermission(P.PRODUCT_CREATE), validate({ body: schemas.create }), c.create);
+  r.post(
+    '/bulk-delete',
+    requirePermission(P.PRODUCT_DELETE),
+    validate({ body: schemas.bulkDelete }),
+    c.bulkRemove,
+  );
   r.patch(
     '/:id',
     requirePermission(P.PRODUCT_UPDATE),

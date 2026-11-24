@@ -4,6 +4,7 @@ export {
   getPublicSettings,
   getSecretSetting,
   getSetting,
+  getTaxSettings,
   loadSettings,
   registerSettingDefinitions,
 } from './settings.service.js';

@@ -16,6 +16,7 @@ const returnLineSchema = new mongoose.Schema(
     options: { type: [{ _id: false, name: String, value: String }], default: [] },
     imageUrl: { type: String, default: null },
     unitPrice: { type: Number, required: true },
+    unitCost: { type: Number, default: null },
     qty: { type: Number, required: true },
     disposition: {
       type: String,
@@ -44,6 +45,7 @@ const exchangeLineSchema = new mongoose.Schema(
     options: { type: [{ _id: false, name: String, value: String }], default: [] },
     imageUrl: { type: String, default: null },
     unitPrice: { type: Number, required: true },
+    unitCost: { type: Number, default: null },
     qty: { type: Number, required: true },
     taxCategory: { type: String, default: 'standard' },
     vatRateBps: { type: Number, default: 0 },

@@ -1,6 +1,6 @@
 import { PERMISSIONS as P, PRODUCT } from '@supershop/shared';
 import { useBarcodeScanner } from '@supershop/ui';
-import { ArrowLeftRight, Plus, SearchCheck, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeftRight, Plus, SearchCheck, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router';
@@ -28,7 +28,7 @@ import { useCan } from '@/lib/permissions';
 import { useListParams } from '@/lib/useListParams';
 import { SearchIndexDialog } from '../components/SearchIndexDialog';
 import { ExportButton } from '@/features/exports/components/ExportButton';
-import { lookupProductByCode, products } from '../resource';
+import { lookupProductByCode, products, useBulkDeleteProducts } from '../resource';
 import { STATUS_TONE } from '../status';
 
 const PAGE_SIZE = 25;
@@ -39,6 +39,8 @@ export function ProductsPage() {
   const can = useCan();
   const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
+  const [selected, setSelected] = useState(() => new Set());
+  const bulkDelete = useBulkDeleteProducts();
   const searchParams = useSearchParams();
   const { page, q, go } = useListParams(searchParams);
   const [params] = searchParams;
@@ -66,6 +68,21 @@ export function ProductsPage() {
     ...(categoryId && { categoryId }),
   });
   const items = data?.data ?? [];
+  const selectedOnPage = items.filter((item) => selected.has(item.id));
+  const allOnPageSelected = items.length > 0 && selectedOnPage.length === items.length;
+  const toggle = (id) =>
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const removeSelected = () => {
+    const ids = [...selected];
+    if (!ids.length || !window.confirm(t('products.confirmBulkDelete', { count: ids.length })))
+      return;
+    bulkDelete.mutate(ids, { onSuccess: () => setSelected(new Set()) });
+  };
   const pages = Math.max(1, Math.ceil((data?.meta?.total ?? 0) / PAGE_SIZE));
   const price = (p) =>
     p.priceMin === p.priceMax
@@ -165,6 +182,12 @@ export function ProductsPage() {
           defaultTitle="products_export"
           className="ms-auto"
         />
+        {can(P.PRODUCT_DELETE) && selected.size > 0 && (
+          <Button variant="destructive" onClick={removeSelected} disabled={bulkDelete.isPending}>
+            <Trash2 className="size-4" aria-hidden />
+            {t('products.deleteSelected', { count: selected.size })}
+          </Button>
+        )}
       </div>
 
       {isError && <Alert variant="destructive">{errorMessage(t, error)}</Alert>}
@@ -176,6 +199,26 @@ export function ProductsPage() {
         <Table>
           <TableHeader>
             <TableRow>
+              {can(P.PRODUCT_DELETE) && (
+                <TableHead className="w-10">
+                  <input
+                    type="checkbox"
+                    className="size-4 accent-primary"
+                    checked={allOnPageSelected}
+                    aria-label={t('products.selectPage')}
+                    onChange={(event) =>
+                      setSelected((current) => {
+                        const next = new Set(current);
+                        for (const item of items) {
+                          if (event.target.checked) next.add(item.id);
+                          else next.delete(item.id);
+                        }
+                        return next;
+                      })
+                    }
+                  />
+                </TableHead>
+              )}
               <TableHead className="w-14">
                 <span className="sr-only">{t('products.gallery.main')}</span>
               </TableHead>
@@ -193,6 +236,17 @@ export function ProductsPage() {
                 className="cursor-pointer"
                 onClick={() => navigate(`/products/${p.id}`)}
               >
+                {can(P.PRODUCT_DELETE) && (
+                  <TableCell onClick={(event) => event.stopPropagation()}>
+                    <input
+                      type="checkbox"
+                      className="size-4 accent-primary"
+                      checked={selected.has(p.id)}
+                      aria-label={t('products.selectProduct', { name: p.name.en })}
+                      onChange={() => toggle(p.id)}
+                    />
+                  </TableCell>
+                )}
                 <TableCell>
                   {p.image ? (
                     <img src={p.image.thumbUrl} alt="" className="size-10 rounded object-cover" />

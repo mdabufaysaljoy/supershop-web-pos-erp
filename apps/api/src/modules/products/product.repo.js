@@ -78,6 +78,21 @@ export const softDeleteProduct = async (id, session) => {
   return res.modifiedCount > 0;
 };
 
+export const softDeleteProducts = async (ids, session) => {
+  const now = new Date();
+  const res = await Product.updateMany(
+    { _id: { $in: ids }, ...ACTIVE },
+    { $set: { deletedAt: now } },
+    opts(session),
+  );
+  await Variant.updateMany(
+    { productId: { $in: ids }, ...ACTIVE },
+    { $set: { deletedAt: now } },
+    opts(session),
+  );
+  return res.modifiedCount;
+};
+
 export const countActiveProducts = (filter, session) =>
   Product.countDocuments({ ...filter, ...ACTIVE }, opts(session));
 

@@ -6,6 +6,7 @@ import {
   findTransition,
   normalizeDigits,
   ORDER,
+  ORDER_FLOW,
   orderTotals,
   paymentCharge,
   priceLines,
@@ -28,7 +29,8 @@ import {
   getOnlineStockByBranch,
   publishStockResult,
 } from '../inventory/index.js';
-import { getSetting } from '../settings/index.js';
+import { getSetting, getTaxSettings } from '../settings/index.js';
+import { getVariantCosts } from '../products/index.js';
 import { getStaffNames } from '../staff/index.js';
 import * as repo from './order.repo.js';
 import { moveOrder, nextActions } from './order.states.js';
@@ -235,10 +237,7 @@ const cleanAddress = (a = {}) => Object.fromEntries(ADDRESS_KEYS.map((k) => [k, 
 
 /** Snapshot lines + totals from the (already revalidated) cart view. */
 function buildOrderLines(items, methodFee = 0) {
-  const tax = {
-    vatRateBps: getSetting('tax.vatRateBps'),
-    pricesIncludeVat: getSetting('tax.pricesIncludeVat'),
-  };
+  const tax = getTaxSettings('online');
   const priced = priceLines(
     items.map((i) => ({ unitPrice: i.unitPrice, qty: i.qty, taxCategory: i.taxCategory })),
     tax,
@@ -347,6 +346,14 @@ export async function placeOrder(ctx, input, { lang, idempotencyKey = null }) {
       outcome = await withTransaction(async (session) => {
         const orderId = new mongoose.Types.ObjectId();
         const stock = await takeStock(lines, str(orderId), session);
+        const costs = await getVariantCosts(
+          lines.map((line) => str(line.variantId)),
+          { session },
+        );
+        const costedLines = lines.map((line) => ({
+          ...line,
+          unitCost: costs.get(str(line.variantId))?.cost ?? null,
+        }));
         const perBranch = new Map(
           stock.map((r) => [str(r.operation.branchId), r.movements.length]),
         );
@@ -370,7 +377,7 @@ export async function placeOrder(ctx, input, { lang, idempotencyKey = null }) {
             },
             deliveryMethod: input.deliveryMethod,
             address: cleanAddress(input.address),
-            items: lines,
+            items: costedLines,
             totals,
             currency: getSetting('store.currency'),
             pricesIncludeVat: tax.pricesIncludeVat,
@@ -897,7 +904,7 @@ export async function getPerformanceReportStats({
   includeCost = false,
 }) {
   const matchFilter = {
-    status: { $ne: 'cancelled' },
+    status: { $in: [...ORDER_FLOW.sold] },
     placedAt: { $gte: start, $lte: end },
   };
   if (branchId) {

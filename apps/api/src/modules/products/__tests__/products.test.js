@@ -575,4 +575,31 @@ describe('products: listing, public, deletion & references', () => {
     expect((await as('root').delete(`/api/v1/brands/${ref.brand}`)).status).toBe(204);
     expect((await as('root').get(`/api/v1/products/${p.id}`)).status).toBe(404);
   });
+
+  it('soft deletes multiple selected products and their variants in one request', async () => {
+    const first = await create(TSHIRT());
+    const secondBody = TSHIRT();
+    secondBody.name = 'Second Product';
+    secondBody.variants = secondBody.variants.map((variant, index) => ({
+      ...variant,
+      sku: `BULK-${index}`,
+      barcode: null,
+    }));
+    const second = await create(secondBody);
+
+    expect(
+      (await as('catalog').post('/api/v1/products/bulk-delete', { ids: [first.id] })).status,
+    ).toBe(403);
+    const deleted = await as('root').post('/api/v1/products/bulk-delete', {
+      ids: [first.id, second.id],
+    });
+    expect(deleted.status).toBe(200);
+    expect(deleted.body.data.deletedCount).toBe(2);
+    expect(
+      await Product.countDocuments({ _id: { $in: [first.id, second.id] }, deletedAt: null }),
+    ).toBe(0);
+    expect(
+      await Variant.countDocuments({ productId: { $in: [first.id, second.id] }, deletedAt: null }),
+    ).toBe(0);
+  });
 });

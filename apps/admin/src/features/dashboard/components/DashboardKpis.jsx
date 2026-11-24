@@ -6,6 +6,7 @@ import {
   DollarSign,
   PackageCheck,
   PackageX,
+  Percent,
   RotateCcw,
   ShoppingBag,
   TrendingUp,
@@ -43,7 +44,8 @@ export function DashboardKpis({ kpis }) {
 
   const {
     totalSales = {},
-    netSales = {},
+    grossProfit,
+    profitMargin,
     ordersCount = {},
     averageOrderValue = {},
     itemsSold = {},
@@ -60,13 +62,24 @@ export function DashboardKpis({ kpis }) {
       delta: totalSales.changePercent,
       icon: DollarSign,
     },
-    {
-      id: 'netSales',
-      title: t('dashboard.kpis.netSales'),
-      value: fmt.money(netSales.current ?? 0),
-      delta: netSales.changePercent,
-      icon: TrendingUp,
-    },
+    ...(grossProfit
+      ? [
+          {
+            id: 'grossProfit',
+            title: t('dashboard.kpis.grossProfit'),
+            value: fmt.money(grossProfit.current ?? 0),
+            delta: grossProfit.changePercent,
+            icon: TrendingUp,
+          },
+          {
+            id: 'profitMargin',
+            title: t('dashboard.kpis.profitMargin'),
+            value: `${profitMargin?.current ?? 0}%`,
+            delta: profitMargin?.changePercent,
+            icon: Percent,
+          },
+        ]
+      : []),
     {
       id: 'ordersCount',
       title: t('dashboard.kpis.orders'),

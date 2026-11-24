@@ -120,6 +120,7 @@ export function priceReturnedLines(orderItems = [], returnLines = [], priorByVar
       options: orderItem.options ?? [],
       imageUrl: orderItem.imageUrl ?? orderItem.image ?? null,
       unitPrice: orderItem.unitPrice,
+      unitCost: orderItem.unitCost ?? null,
       qty: req.qty,
       disposition: req.disposition ?? 'restock',
       reason: req.reason ?? '',

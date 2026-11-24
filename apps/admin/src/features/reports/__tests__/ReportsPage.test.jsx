@@ -279,7 +279,7 @@ describe('ReportsPage Admin UI (P8.2, P8.3, P8.4)', () => {
 
     // Summary KPIs
     expect(await screen.findByText('Total Revenue')).toBeInTheDocument();
-    expect(screen.getAllByText('Net Sales').length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText('Net Sales')).not.toBeInTheDocument();
     expect(screen.getByText('Units Sold')).toBeInTheDocument();
     expect(screen.getByText('Total Orders')).toBeInTheDocument();
     expect(screen.getByText('Total Profit')).toBeInTheDocument();

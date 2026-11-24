@@ -7,7 +7,7 @@ import { eventBus } from '../../core/events.js';
 import { isDuplicateKey } from '../../core/slug.js';
 import { getOnlineOnHand } from '../inventory/index.js';
 import { getCartVariants } from '../products/index.js';
-import { getSetting } from '../settings/index.js';
+import { getSetting, getTaxSettings } from '../settings/index.js';
 import * as repo from './cart.repo.js';
 
 /**
@@ -191,10 +191,7 @@ async function buildView(cart, lang, extraNotices = new Map()) {
     };
   });
 
-  const tax = {
-    vatRateBps: getSetting('tax.vatRateBps'),
-    pricesIncludeVat: getSetting('tax.pricesIncludeVat'),
-  };
+  const tax = getTaxSettings('online');
   const sellable = lines.filter((l) => l.status === 'ok');
   const priced = priceLines(
     sellable.map((l) => ({ unitPrice: l.v.price, qty: l.item.qty, taxCategory: l.v.taxCategory })),

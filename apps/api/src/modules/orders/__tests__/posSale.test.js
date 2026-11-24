@@ -95,8 +95,8 @@ beforeEach(async () => {
       status: 'active',
       options: [{ name: 'Color', values: [{ label: 'Red' }, { label: 'Blue' }] }],
       variants: [
-        { sku: 'OX-RED', optionValues: { color: 'red' }, price: 11_500 },
-        { sku: 'OX-BLUE', optionValues: { color: 'blue' }, price: 12_000 },
+        { sku: 'OX-RED', optionValues: { color: 'red' }, price: 11_500, cost: 7000 },
+        { sku: 'OX-BLUE', optionValues: { color: 'blue' }, price: 12_000, cost: 7500 },
       ],
     }),
     201,
@@ -156,6 +156,8 @@ describe('ringing a sale up', () => {
     expect(sale.payments).toEqual([
       { method: 'cash', label: 'Cash', amount: 23_000, reference: null, at: expect.any(String) },
     ]);
+    const stored = await Order.findOne({ orderNo: sale.orderNo }).lean();
+    expect(stored.items[0].unitCost).toBe(7000);
     expect(await onHand(ids.red)).toBe(before - 2);
   });
 

@@ -219,6 +219,11 @@ export function createProductSchemas() {
 
   return {
     idParam: z.object({ id: objectId }),
+    bulkDelete: z
+      .object({
+        ids: z.array(objectId).min(1, { error: V.REQUIRED }).max(100, { error: V.TOO_LONG }),
+      })
+      .strict(),
     slugParam: z.object({ slug }),
     listQuery: paginationQuery({
       sortable: ['updatedAt', 'createdAt', 'name', 'priceMin'],

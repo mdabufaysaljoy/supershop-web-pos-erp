@@ -94,6 +94,19 @@ export function getSetting(key) {
   return cache.has(key) ? cache.get(key).value : deepFreeze(structuredClone(def.default));
 }
 
+/** Channel-specific tax behavior. The legacy global inclusion key remains readable for old data. */
+export function getTaxSettings(channel = 'online') {
+  const prefix = channel === 'pos' ? 'pos' : 'online';
+  const enabled = getSetting(`tax.${prefix}Enabled`);
+  const inclusionKey = `tax.${prefix}PricesIncludeVat`;
+  return {
+    vatRateBps: enabled ? getSetting('tax.vatRateBps') : 0,
+    pricesIncludeVat: cache.has(inclusionKey)
+      ? getSetting(inclusionKey)
+      : getSetting('tax.pricesIncludeVat'),
+  };
+}
+
 /** @param {string} key  @returns {unknown} plaintext secret or the default (usually null) */
 export function getSecretSetting(key) {
   const def = definitionOf(key);

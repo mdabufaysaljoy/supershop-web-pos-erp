@@ -30,8 +30,8 @@ import { applyStockOperation, getOnHand, publishStockResult } from '../inventory
 import { applyOrderReturnOutcome, findOrderForReturn } from '../orders/index.js';
 import { availableMethods, resolveForCheckout } from '../paymentMethods/index.js';
 import { buildReturnReceiptJob } from '../printing/index.js';
-import { getCartVariants } from '../products/index.js';
-import { getSetting } from '../settings/index.js';
+import { getCartVariants, getVariantCosts } from '../products/index.js';
+import { getSetting, getTaxSettings } from '../settings/index.js';
 import { getStaffNames } from '../staff/index.js';
 import * as repo from './return.repo.js';
 
@@ -93,7 +93,13 @@ function aggregateVariantLines(lines) {
   return [...byVariant.entries()].map(([variantId, qty]) => ({ variantId, qty }));
 }
 
-async function priceExchangeItems(actor, items = [], orderDiscount = null, lang = SOURCE_LANGUAGE) {
+async function priceExchangeItems(
+  actor,
+  items = [],
+  orderDiscount = null,
+  lang = SOURCE_LANGUAGE,
+  channel = 'pos',
+) {
   if (!items.length) return { items: [], totals: null };
   if (items.some((i) => i.unitPrice !== undefined) && !actor.can(P.POS_PRICE_OVERRIDE))
     throw new ForbiddenError('Changing a price needs permission');
@@ -119,10 +125,8 @@ async function priceExchangeItems(actor, items = [], orderDiscount = null, lang 
   });
   if (details.length) throw new ValidationError(details, 'Invalid exchange items');
 
-  const tax = {
-    vatRateBps: getSetting('tax.vatRateBps'),
-    pricesIncludeVat: getSetting('tax.pricesIncludeVat'),
-  };
+  const tax = getTaxSettings(channel);
+  const costs = await getVariantCosts(rawLines.map((line) => String(line.variantId)));
   const priced = priceSale(
     rawLines.map((l) => ({
       unitPrice: l.unitPrice,
@@ -141,6 +145,7 @@ async function priceExchangeItems(actor, items = [], orderDiscount = null, lang 
     options: l.options ?? [],
     imageUrl: l.image?.thumbUrl ?? l.image?.url ?? null,
     unitPrice: l.unitPrice,
+    unitCost: costs.get(String(l.variantId))?.cost ?? null,
     qty: l.qty,
     taxCategory: l.taxCategory ?? 'standard',
     vatRateBps: vatRateFor(l.taxCategory ?? 'standard', { standardRateBps: tax.vatRateBps }),
@@ -325,6 +330,7 @@ export async function quoteReturnExchange(actor, input, { lang = SOURCE_LANGUAGE
       input.exchangeItems ?? [],
       input.orderDiscount ?? null,
       lang,
+      order.channel,
     );
     const settlement = priceExchangeSettlement({
       returnCredit: pricedReturn.totals,
@@ -395,6 +401,7 @@ export async function createReturnExchange(
       input.exchangeItems ?? [],
       input.orderDiscount ?? null,
       lang,
+      order.channel,
     );
     await assertExchangeStock(branchId, exchangePriced.items);
     settlement = priceExchangeSettlement({

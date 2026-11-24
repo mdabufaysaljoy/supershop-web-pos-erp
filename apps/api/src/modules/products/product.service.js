@@ -469,6 +469,16 @@ export async function deleteProduct(actor, id) {
   emit(actor, EVENTS.PRODUCT_DELETED, { productId: id });
 }
 
+/** Soft delete a reviewed selection in one transaction; financial order snapshots stay intact. */
+export async function deleteProducts(actor, productIds) {
+  const uniqueIds = [...new Set(productIds.map(String))];
+  const deletedCount = await withTransaction((session) =>
+    repo.softDeleteProducts(uniqueIds, session),
+  );
+  for (const productId of uniqueIds) emit(actor, EVENTS.PRODUCT_DELETED, { productId });
+  return { deletedCount };
+}
+
 // ---------------------------------------------------------------- storefront
 
 /** Active product by slug in one language: no cost, no supplier, only active variants. */

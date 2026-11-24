@@ -44,7 +44,7 @@ export function ReportsPage() {
   const handleExportCsv = () => {
     if (!report.items?.length) return;
 
-    const hasProfit = report.summary.totalProfit !== undefined;
+    const hasProfit = dimension === 'product' && report.summary.totalProfit !== undefined;
 
     const columns = [
       { key: 'rank', label: '#' },
@@ -53,7 +53,6 @@ export function ReportsPage() {
       { key: 'ordersCount', label: t('reports.columns.orders') },
       { key: 'quantity', label: t('reports.columns.units') },
       { key: 'revenueSar', label: t('reports.columns.revenueSar') },
-      { key: 'netSar', label: t('reports.columns.netSar') },
       { key: 'sharePercent', label: t('reports.columns.share') },
     ];
 
@@ -79,7 +78,6 @@ export function ReportsPage() {
         ordersCount: item.ordersCount ?? 0,
         quantity: item.quantity ?? 0,
         revenueSar: (Number(item.revenue ?? 0) / 100).toFixed(2),
-        netSar: (Number(item.net ?? 0) / 100).toFixed(2),
         sharePercent: `${item.sharePercent ?? 0}%`,
       };
 

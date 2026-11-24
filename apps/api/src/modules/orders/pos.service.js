@@ -25,9 +25,10 @@ import { availableMethods, resolveForCheckout } from '../paymentMethods/index.js
 import {
   getActiveVariantIdsForProducts,
   getCartVariants,
+  getVariantCosts,
   matchVariantIds,
 } from '../products/index.js';
-import { getSetting } from '../settings/index.js';
+import { getSetting, getTaxSettings } from '../settings/index.js';
 import { getStaffNames } from '../staff/index.js';
 import * as repo from './order.repo.js';
 import { toStaffOrderDto } from './order.service.js';
@@ -107,10 +108,7 @@ const pointsValue = (points) =>
 
 /** Everything the customer is paying for, priced the one way (shared `priceSale`). */
 function priceForSale(lines, orderDiscount, extraDiscount = 0) {
-  const tax = {
-    vatRateBps: getSetting('tax.vatRateBps'),
-    pricesIncludeVat: getSetting('tax.pricesIncludeVat'),
-  };
+  const tax = getTaxSettings('pos');
   const priced = priceSale(
     lines.map((l) => ({
       unitPrice: l.unitPrice,
@@ -421,6 +419,14 @@ export async function createPosSale(actor, input, { idempotencyKey = null } = {}
   try {
     outcome = await withTransaction(async (session) => {
       const orderId = new mongoose.Types.ObjectId();
+      const costs = await getVariantCosts(
+        priced.items.map((item) => str(item.variantId)),
+        { session },
+      );
+      const costedItems = priced.items.map((item) => ({
+        ...item,
+        unitCost: costs.get(str(item.variantId))?.cost ?? null,
+      }));
       const stock = await applyStockOperation(
         {
           type: 'sale',
@@ -458,7 +464,7 @@ export async function createPosSale(actor, input, { idempotencyKey = null } = {}
           customer,
           deliveryMethod: 'pickup',
           address: null,
-          items: priced.items,
+          items: costedItems,
           totals: priced.totals,
           currency: getSetting('store.currency'),
           pricesIncludeVat: priced.pricesIncludeVat,

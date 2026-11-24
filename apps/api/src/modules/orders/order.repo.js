@@ -154,15 +154,48 @@ export const findRecentOrdersForCustomer = (customerId, limit = 10) =>
 export async function getOrdersAggregate(matchFilter) {
   const [row] = await Order.aggregate([
     { $match: matchFilter },
+    { $unwind: { path: '$items', preserveNullAndEmptyArrays: true } },
+    {
+      $lookup: {
+        from: 'variants',
+        localField: 'items.variantId',
+        foreignField: '_id',
+        as: 'variantDoc',
+      },
+    },
+    {
+      $group: {
+        _id: '$_id',
+        total: { $first: '$totals.total' },
+        net: { $first: '$totals.net' },
+        itemCount: { $first: '$totals.itemCount' },
+        discountTotal: { $first: '$totals.discountTotal' },
+        vat: { $first: '$totals.vat' },
+        cost: {
+          $sum: {
+            $multiply: [
+              { $ifNull: ['$items.qty', 0] },
+              {
+                $ifNull: [
+                  '$items.unitCost',
+                  { $ifNull: [{ $arrayElemAt: ['$variantDoc.cost', 0] }, 0] },
+                ],
+              },
+            ],
+          },
+        },
+      },
+    },
     {
       $group: {
         _id: null,
-        totalSales: { $sum: '$totals.total' },
-        netSales: { $sum: '$totals.net' },
+        totalSales: { $sum: '$total' },
+        netSales: { $sum: '$net' },
         ordersCount: { $sum: 1 },
-        itemsSold: { $sum: '$totals.itemCount' },
-        discountTotal: { $sum: '$totals.discountTotal' },
-        taxTotal: { $sum: '$totals.vat' },
+        itemsSold: { $sum: '$itemCount' },
+        discountTotal: { $sum: '$discountTotal' },
+        taxTotal: { $sum: '$vat' },
+        totalCost: { $sum: '$cost' },
       },
     },
   ]);
@@ -173,6 +206,8 @@ export async function getOrdersAggregate(matchFilter) {
     itemsSold: row?.itemsSold ?? 0,
     discountTotal: row?.discountTotal ?? 0,
     taxTotal: row?.taxTotal ?? 0,
+    totalCost: row?.totalCost ?? 0,
+    totalProfit: (row?.netSales ?? 0) - (row?.totalCost ?? 0),
   };
 }
 
@@ -331,7 +366,15 @@ export async function getPerformanceByProduct(
       {
         $addFields: {
           itemCost: {
-            $multiply: ['$items.qty', { $ifNull: [{ $arrayElemAt: ['$variantDoc.cost', 0] }, 0] }],
+            $multiply: [
+              '$items.qty',
+              {
+                $ifNull: [
+                  '$items.unitCost',
+                  { $ifNull: [{ $arrayElemAt: ['$variantDoc.cost', 0] }, 0] },
+                ],
+              },
+            ],
           },
         },
       },

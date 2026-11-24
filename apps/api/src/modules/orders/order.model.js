@@ -18,7 +18,7 @@ const itemSchema = new mongoose.Schema(
     options: { type: [{ _id: false, name: String, value: String }], default: [] },
     imageUrl: { type: String, default: null },
     unitPrice: { type: Number, required: true },
-    /** Weighted-average inventory cost at the moment of sale; null for legacy orders. */
+    /** Latest received inventory cost at the moment of sale; null for legacy orders. */
     unitCost: { type: Number, default: null },
     qty: { type: Number, required: true },
     taxCategory: { type: String, default: 'standard' },

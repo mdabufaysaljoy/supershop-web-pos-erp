@@ -84,6 +84,7 @@ const movementSchema = new mongoose.Schema(
 );
 movementSchema.index({ branchId: 1, createdAt: -1 });
 movementSchema.index({ variantId: 1, branchId: 1, createdAt: -1 });
+movementSchema.index({ variantId: 1, type: 1, createdAt: -1 });
 movementSchema.index({ productId: 1, createdAt: -1 });
 movementSchema.index({ operationId: 1 });
 movementSchema.index({ type: 1, createdAt: -1 });

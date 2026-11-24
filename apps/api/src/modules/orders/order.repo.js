@@ -5,6 +5,53 @@ import { Order } from './order.model.js';
 const oid = (id) =>
   id instanceof mongoose.Types.ObjectId ? id : new mongoose.Types.ObjectId(String(id));
 
+/**
+ * Old orders can predate sale-time cost snapshots. Resolve those from the append-only receipt
+ * ledger as it stood when the order was created; never use today's mutable variant cost for
+ * historical profit.
+ */
+const historicalReceiptCostStages = () => [
+  {
+    $lookup: {
+      from: 'stock_movements',
+      let: {
+        variantId: '$items.variantId',
+        soldAt: { $ifNull: ['$createdAt', '$placedAt'] },
+        snapshotCost: '$items.unitCost',
+      },
+      pipeline: [
+        {
+          $match: {
+            $expr: {
+              $and: [
+                { $eq: [{ $ifNull: ['$$snapshotCost', null] }, null] },
+                { $eq: ['$variantId', '$$variantId'] },
+                { $eq: ['$type', 'receive'] },
+                { $ne: ['$unitCost', null] },
+                { $lte: ['$createdAt', '$$soldAt'] },
+              ],
+            },
+          },
+        },
+        { $sort: { createdAt: -1, _id: -1 } },
+        { $limit: 1 },
+        { $project: { _id: 0, unitCost: 1 } },
+      ],
+      as: 'historicalReceipt',
+    },
+  },
+  {
+    $set: {
+      resolvedUnitCost: {
+        $ifNull: [
+          '$items.unitCost',
+          { $ifNull: [{ $arrayElemAt: ['$historicalReceipt.unitCost', 0] }, 0] },
+        ],
+      },
+    },
+  },
+];
+
 /** The ONLY place touching the order model. */
 
 export const insertOrder = (data, session) =>
@@ -155,14 +202,7 @@ export async function getOrdersAggregate(matchFilter) {
   const [row] = await Order.aggregate([
     { $match: matchFilter },
     { $unwind: { path: '$items', preserveNullAndEmptyArrays: true } },
-    {
-      $lookup: {
-        from: 'variants',
-        localField: 'items.variantId',
-        foreignField: '_id',
-        as: 'variantDoc',
-      },
-    },
+    ...historicalReceiptCostStages(),
     {
       $group: {
         _id: '$_id',
@@ -173,15 +213,7 @@ export async function getOrdersAggregate(matchFilter) {
         vat: { $first: '$totals.vat' },
         cost: {
           $sum: {
-            $multiply: [
-              { $ifNull: ['$items.qty', 0] },
-              {
-                $ifNull: [
-                  '$items.unitCost',
-                  { $ifNull: [{ $arrayElemAt: ['$variantDoc.cost', 0] }, 0] },
-                ],
-              },
-            ],
+            $multiply: [{ $ifNull: ['$items.qty', 0] }, '$resolvedUnitCost'],
           },
         },
       },
@@ -354,31 +386,11 @@ export async function getPerformanceByProduct(
   const pipeline = [{ $match: matchFilter }, { $unwind: '$items' }];
 
   if (includeCost) {
-    pipeline.push(
-      {
-        $lookup: {
-          from: 'variants',
-          localField: 'items.variantId',
-          foreignField: '_id',
-          as: 'variantDoc',
-        },
+    pipeline.push(...historicalReceiptCostStages(), {
+      $addFields: {
+        itemCost: { $multiply: ['$items.qty', '$resolvedUnitCost'] },
       },
-      {
-        $addFields: {
-          itemCost: {
-            $multiply: [
-              '$items.qty',
-              {
-                $ifNull: [
-                  '$items.unitCost',
-                  { $ifNull: [{ $arrayElemAt: ['$variantDoc.cost', 0] }, 0] },
-                ],
-              },
-            ],
-          },
-        },
-      },
-    );
+    });
   }
 
   const groupStage = {

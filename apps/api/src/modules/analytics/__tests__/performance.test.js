@@ -8,6 +8,7 @@ import { Branch } from '../../branches/branch.model.js';
 import { Brand } from '../../brands/brand.model.js';
 import { Category } from '../../categories/category.model.js';
 import { Customer } from '../../customers/customer.model.js';
+import { StockMovement } from '../../inventory/stock.model.js';
 import { Order } from '../../orders/order.model.js';
 import { Product, Variant } from '../../products/product.model.js';
 import { findSystemRoleId, seedDefaultRoles } from '../../rbac/index.js';
@@ -37,6 +38,7 @@ beforeEach(async () => {
     Customer.init(),
     Branch.init(),
     ReturnExchange.init(),
+    StockMovement.init(),
   ]);
   app = createApp({ checks: { db: () => true } });
 
@@ -129,6 +131,7 @@ describe('Performance Analytics API Module (P8.2)', () => {
             sku: 'CB-001',
             name: 'Cold Brew Blend',
             unitPrice: 5000,
+            unitCost: 2000,
             qty: 3,
             vatRateBps: 1500,
             lineTotal: 15000,
@@ -153,6 +156,7 @@ describe('Performance Analytics API Module (P8.2)', () => {
             sku: 'PO-001',
             name: 'Ceramic Pour Over',
             unitPrice: 10000,
+            unitCost: 6000,
             qty: 1,
             vatRateBps: 1500,
             lineTotal: 10000,
@@ -198,6 +202,74 @@ describe('Performance Analytics API Module (P8.2)', () => {
       .set('Authorization', `Bearer ${rootToken}`);
     expect(resAlias.status).toBe(200);
     expect(resAlias.body.data.summary.totalRevenue).toBe(25000);
+  });
+
+  it('keeps legacy profit tied to the receipt cost at sale time', async () => {
+    const productId = new mongoose.Types.ObjectId();
+    const variantId = new mongoose.Types.ObjectId();
+
+    await Product.create({
+      _id: productId,
+      name: { en: 'Legacy Cost Item' },
+      slug: 'legacy-cost-item',
+      status: 'active',
+    });
+    await Variant.create({
+      _id: variantId,
+      productId,
+      sku: 'LEGACY-COST',
+      price: 10000,
+      cost: 9000,
+    });
+    await StockMovement.create({
+      operationId: new mongoose.Types.ObjectId(),
+      type: 'receive',
+      variantId,
+      productId,
+      branchId: branch1,
+      delta: 5,
+      balanceAfter: 5,
+      unitCost: 5000,
+    });
+    await Order.create({
+      orderNo: 'POS-LEGACY-COST',
+      channel: 'pos',
+      status: 'completed',
+      branchId: branch1,
+      customer: { name: 'Walk-in', phone: '' },
+      placedAt: new Date(),
+      items: [
+        {
+          productId,
+          variantId,
+          sku: 'LEGACY-COST',
+          name: 'Legacy Cost Item',
+          unitPrice: 10000,
+          qty: 1,
+          vatRateBps: 0,
+          lineTotal: 10000,
+          net: 10000,
+          vat: 0,
+        },
+      ],
+      totals: { itemCount: 1, subtotal: 10000, net: 10000, vat: 0, total: 10000 },
+      payment: { method: 'cash', status: 'paid' },
+    });
+
+    const report = async () =>
+      request(app)
+        .get(`${BASE}?dimension=product&range=7d`)
+        .set('Authorization', `Bearer ${rootToken}`);
+    const first = await report();
+    expect(first.body.data.summary).toMatchObject({ totalCost: 5000, totalProfit: 5000 });
+    expect(first.body.data.items[0]).toMatchObject({ cost: 5000, profit: 5000 });
+
+    await Variant.updateOne({ _id: variantId }, { $set: { cost: 9900 } });
+    const afterCurrentCostChange = await report();
+    expect(afterCurrentCostChange.body.data.summary).toMatchObject({
+      totalCost: 5000,
+      totalProfit: 5000,
+    });
   });
 
   it('returns performance report by staff, category, brand, branch, and channel', async () => {

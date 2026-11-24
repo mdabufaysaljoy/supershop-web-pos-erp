@@ -296,6 +296,7 @@ describe('receiving', () => {
   });
 
   it('updates variant costs by the configured method', async () => {
+    await ok(await setCostMethod('average'));
     // 10 already in stock at the current cost of 40.00
     await ok(
       await as('root').post('/api/v1/inventory/receive', {

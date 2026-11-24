@@ -17,6 +17,8 @@ import {
   getVariantSummaries,
   listStockableVariantRefs,
   matchVariantIds,
+  publishCostChanges,
+  setVariantCosts,
 } from '../products/index.js';
 import { getSetting } from '../settings/index.js';
 import { getStaffNames } from '../staff/index.js';
@@ -302,11 +304,21 @@ async function runOperation(actor, input, idempotencyKey) {
     if (existing) return replay(actor, existing, input.type);
   }
   const op = await prepare(actor, input);
-  let result;
+  let outcome;
   try {
-    result = await withTransaction((session) =>
-      book(op, { actorId: actor.staffId, idempotencyKey: key }, session),
-    );
+    outcome = await withTransaction(async (session) => {
+      const result = await book(op, { actorId: actor.staffId, idempotencyKey: key }, session);
+      const receivedCosts =
+        op.type === 'receive'
+          ? op.lines
+              .filter((line) => line.unitCost != null)
+              .map((line) => ({ variantId: str(line.variantId), cost: line.unitCost }))
+          : [];
+      const costChanges = receivedCosts.length
+        ? await setVariantCosts(receivedCosts, { session })
+        : [];
+      return { result, costChanges };
+    });
   } catch (err) {
     if (key && isDuplicateKey(err, 'idempotencyKey')) {
       const existing = await repo.findOperationByKey(key);
@@ -314,7 +326,9 @@ async function runOperation(actor, input, idempotencyKey) {
     }
     throw err;
   }
+  const { result, costChanges } = outcome;
   publishStockResult(result);
+  publishCostChanges(costChanges, { actorId: actor.staffId, source: 'inventoryReceive' });
   return { ...(await operationDetail(actor, result.operation, result.movements)), replayed: false };
 }
 

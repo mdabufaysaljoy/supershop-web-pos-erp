@@ -117,8 +117,8 @@ beforeEach(async () => {
     await root.post('/api/v1/inventory/receive', {
       branchId: ids.shop,
       lines: [
-        { variantId: ids.red, qty: 5 },
-        { variantId: ids.blue, qty: 3 },
+        { variantId: ids.red, qty: 5, unitCost: 7200 },
+        { variantId: ids.blue, qty: 3, unitCost: 7600 },
         { variantId: ids.rice, qty: 5 },
       ],
     }),
@@ -157,7 +157,7 @@ describe('ringing a sale up', () => {
       { method: 'cash', label: 'Cash', amount: 23_000, reference: null, at: expect.any(String) },
     ]);
     const stored = await Order.findOne({ orderNo: sale.orderNo }).lean();
-    expect(stored.items[0].unitCost).toBe(7000);
+    expect(stored.items[0].unitCost).toBe(7200);
     expect(await onHand(ids.red)).toBe(before - 2);
   });
 

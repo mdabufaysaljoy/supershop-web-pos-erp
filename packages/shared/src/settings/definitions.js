@@ -423,7 +423,7 @@ const DEFINITIONS = [
     key: 'purchase.costMethod',
     group: 'general',
     schema: z.enum(['none', 'last', 'average'], { error: V.INVALID_TYPE }),
-    default: 'average',
+    default: 'last',
   },
 
   // ---------- languages / translation (CLAUDE.md §5.7) ----------

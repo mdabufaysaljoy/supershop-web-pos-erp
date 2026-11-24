@@ -161,6 +161,8 @@ describe('receive', () => {
     expect(again.movements[0]).toMatchObject({ balanceAfter: 15 });
     expect(again.movements[0]).not.toHaveProperty('unitCost');
     expect(await onHand(ids.red, ids.ruh)).toBe(15);
+    const product = (await as('root').get(`/api/v1/products/${ids.shirt}`)).body.data;
+    expect(product.variants.find((variant) => variant.id === ids.red).cost).toBe(4200);
 
     const moved = events.find((e) => e.name === EVENTS.STOCK_MOVED);
     expect(moved.payload).toMatchObject({ type: 'receive', docNo: 'GRN-000001' });
